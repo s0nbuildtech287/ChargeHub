@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import L from "leaflet";
 import { Station } from "@/lib/api";
 
@@ -81,15 +81,72 @@ export default function StationMap({
   const layerRef = useRef<L.LayerGroup | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const stationsRef = useRef<Station[]>(stations);
-  stationsRef.current = stations;
   const selectedIdRef = useRef<number | null>(selectedStation?.id ?? null);
-  selectedIdRef.current = selectedStation?.id ?? null;
   const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
   const onBoundsChangeRef = useRef(onBoundsChange);
-  onBoundsChangeRef.current = onBoundsChange;
+  const initialCenterRef = useRef<[number, number]>(cityCenter);
+  const initialZoomRef = useRef<number>(cityZoom);
 
-  const renderViewport = () => {
+  useEffect(() => {
+    stationsRef.current = stations;
+    selectedIdRef.current = selectedStation?.id ?? null;
+    onSelectRef.current = onSelect;
+    onBoundsChangeRef.current = onBoundsChange;
+  });
+
+  const addSingleMarker = useCallback((
+    st: Station,
+    layer: L.LayerGroup,
+    offsetLat: number,
+    offsetLng: number
+  ) => {
+    const { fill, ring } = getMarkerColors(st);
+    const isSelected = st.id === selectedIdRef.current;
+    const visualSize = isSelected ? 34 : 28;
+    const hitSize = 40; // Accessible touch target >= 40px
+    const badge =
+      st.sourceType === "CHARGEHUB"
+        ? "⚡"
+        : st.sourceType === "VGREEN"
+          ? "V"
+          : "P";
+
+    const icon = L.divIcon({
+      className: "chargehub-pin",
+      html: `<div style="
+        width:${hitSize}px;
+        height:${hitSize}px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        cursor:pointer;
+      "><div style="
+        width:${visualSize}px;
+        height:${visualSize}px;
+        border-radius:9999px;
+        background:${fill};
+        border:2.5px solid ${isSelected ? "#0F172A" : ring};
+        color:#fff;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-weight:700;
+        font-size:${isSelected ? 14 : 12}px;
+        box-shadow:0 3px 8px rgba(15,23,42,0.28);
+      ">${badge}</div></div>`,
+      iconSize: [hitSize, hitSize],
+      iconAnchor: [hitSize / 2, hitSize / 2],
+    });
+
+    const marker = L.marker([st.lat + offsetLat, st.lng + offsetLng], { icon });
+    marker.on("click", () => {
+      onSelectRef.current(st);
+    });
+
+    marker.addTo(layer);
+  }, []);
+
+  const renderViewport = useCallback(() => {
     const map = mapRef.current;
     const layer = layerRef.current;
     if (!map || !layer) return;
@@ -164,66 +221,14 @@ export default function StationMap({
       const offsetLng = idx === 0 ? 0 : Math.cos(angle) * 0.00018 * Math.min(idx, 4);
       addSingleMarker(st, layer, offsetLat, offsetLng);
     });
-  };
-
-  const addSingleMarker = (
-    st: Station,
-    layer: L.LayerGroup,
-    offsetLat: number,
-    offsetLng: number
-  ) => {
-    const { fill, ring } = getMarkerColors(st);
-    const isSelected = st.id === selectedIdRef.current;
-    const visualSize = isSelected ? 34 : 28;
-    const hitSize = 40; // Accessible touch target >= 40px
-    const badge =
-      st.sourceType === "CHARGEHUB"
-        ? "⚡"
-        : st.sourceType === "VGREEN"
-          ? "V"
-          : "P";
-
-    const icon = L.divIcon({
-      className: "chargehub-pin",
-      html: `<div style="
-        width:${hitSize}px;
-        height:${hitSize}px;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        cursor:pointer;
-      "><div style="
-        width:${visualSize}px;
-        height:${visualSize}px;
-        border-radius:9999px;
-        background:${fill};
-        border:2.5px solid ${isSelected ? "#0F172A" : ring};
-        color:#fff;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        font-weight:700;
-        font-size:${isSelected ? 14 : 12}px;
-        box-shadow:0 3px 8px rgba(15,23,42,0.28);
-      ">${badge}</div></div>`,
-      iconSize: [hitSize, hitSize],
-      iconAnchor: [hitSize / 2, hitSize / 2],
-    });
-
-    const marker = L.marker([st.lat + offsetLat, st.lng + offsetLng], { icon });
-    marker.on("click", () => {
-      onSelectRef.current(st);
-    });
-
-    marker.addTo(layer);
-  };
+  }, [addSingleMarker]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: cityCenter,
-      zoom: cityZoom,
+      center: initialCenterRef.current,
+      zoom: initialZoomRef.current,
       zoomControl: false,
     });
 
@@ -262,7 +267,7 @@ export default function StationMap({
       layerRef.current = null;
       popupRef.current = null;
     };
-  }, []);
+  }, [renderViewport]);
 
   useEffect(() => {
     if (mapRef.current) {
@@ -283,7 +288,7 @@ export default function StationMap({
         popupRef.current = null;
       }
     }
-  }, [stations]);
+  }, [stations, renderViewport]);
 
   // Open or update standalone popup whenever selectedStation ID, address, or status changes
   useEffect(() => {
@@ -322,7 +327,7 @@ export default function StationMap({
         .setContent(buildPopupHtml(selectedStation))
         .openOn(map);
     }
-  }, [selectedStation?.id, selectedStation?.address, selectedStation?.crowdStatus]);
+  }, [selectedStation, renderViewport]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

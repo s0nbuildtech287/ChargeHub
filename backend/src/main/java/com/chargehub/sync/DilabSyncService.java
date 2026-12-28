@@ -1,4 +1,4 @@
-package com.chargehub.service;
+package com.chargehub.sync;
 
 import com.chargehub.domain.Station;
 import com.chargehub.repository.StationRepository;
@@ -160,17 +160,17 @@ public class DilabSyncService {
                 double sLng = item.path("lng").asDouble(0.0);
                 if (sLat == 0.0 || sLng == 0.0) continue;
 
-                String name = item.path("name").asText("Trạm sạc công cộng");
+                String name = item.path("name").asText("Tráº¡m sáº¡c cÃ´ng cá»™ng");
                 String address = item.path("address").asText("");
                 String province = item.path("province_name").asText("");
                 if (address.isBlank()) {
-                    address = province.isBlank() ? "Việt Nam" : province;
+                    address = province.isBlank() ? "Viá»‡t Nam" : province;
                 }
 
                 String city = resolveCityKey(province, sLat, sLng);
                 String brand = item.path("brand").asText("");
                 String lower = (name + " " + brand + " " + item.path("subtitle").asText("")).toLowerCase();
-                Station.SourceType sourceType = (lower.contains("vinfast") || lower.contains("v-green") || lower.contains("vgreen") || lower.contains("tư nhân"))
+                Station.SourceType sourceType = (lower.contains("vinfast") || lower.contains("v-green") || lower.contains("vgreen") || lower.contains("tÆ° nhÃ¢n"))
                         ? Station.SourceType.VGREEN
                         : Station.SourceType.PUBLIC_OTHER;
 
@@ -191,14 +191,14 @@ public class DilabSyncService {
                 String hours = item.path("opening_hours").asText("");
                 if (!subtitle.isBlank()) amenities.append(subtitle);
                 if (!powerLabel.isBlank()) {
-                    if (!amenities.isEmpty()) amenities.append(" • ");
+                    if (!amenities.isEmpty()) amenities.append(" â€¢ ");
                     amenities.append(powerLabel);
                 }
                 if (!hours.isBlank()) {
-                    if (!amenities.isEmpty()) amenities.append(" • ");
+                    if (!amenities.isEmpty()) amenities.append(" â€¢ ");
                     amenities.append(hours);
                 }
-                if (amenities.isEmpty()) amenities.append("Dữ liệu DiLab Open API");
+                if (amenities.isEmpty()) amenities.append("Dá»¯ liá»‡u DiLab Open API");
 
                 Station st = new Station();
                 st.setExternalOsmId(extId);
@@ -245,12 +245,12 @@ public class DilabSyncService {
 
     private String resolveCityKey(String province, double lat, double lng) {
         String p = province.toLowerCase();
-        if (p.contains("hà nội") || p.contains("hanoi") || (lat >= 20.85 && lat <= 21.25 && lng >= 105.60 && lng <= 106.02)) {
+        if (p.contains("hÃ  ná»™i") || p.contains("hanoi") || (lat >= 20.85 && lat <= 21.25 && lng >= 105.60 && lng <= 106.02)) {
             return "Hanoi";
         }
-        if (p.contains("hồ chí minh") || p.contains("ho chi minh") || (lat >= 10.60 && lat <= 10.98 && lng >= 106.48 && lng <= 106.92)) {
+        if (p.contains("há»“ chÃ­ minh") || p.contains("ho chi minh") || (lat >= 10.60 && lat <= 10.98 && lng >= 106.48 && lng <= 106.92)) {
             return "HCMC";
         }
-        return province.isBlank() ? "Toàn quốc" : province;
+        return province.isBlank() ? "ToÃ n quá»‘c" : province;
     }
 }

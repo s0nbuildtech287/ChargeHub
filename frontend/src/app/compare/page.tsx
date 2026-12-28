@@ -32,18 +32,29 @@ function CompareContent() {
   }, []);
 
   useEffect(() => {
-    if (selectedSlugs.length === 0) {
-      setCompared([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (selectedSlugs.length === 0) return;
+    let cancelled = false;
     api
       .compareVehicles(selectedSlugs)
-      .then(setCompared)
-      .catch(() => setCompared([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) {
+          setCompared(res);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCompared([]);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSlugs]);
+
+  const effectiveCompared = selectedSlugs.length === 0 ? [] : compared;
+  const effectiveLoading = selectedSlugs.length > 0 && loading;
 
   const updateSlugs = (next: string[]) => {
     const clean = Array.from(new Set(next.filter(Boolean))).slice(0, 3);
@@ -136,11 +147,11 @@ function CompareContent() {
         </div>
 
         {/* Comparison Table */}
-        {loading ? (
+        {effectiveLoading ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
             Đang tải dữ liệu so sánh...
           </div>
-        ) : compared.length === 0 ? (
+        ) : effectiveCompared.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
             <Plus className="w-8 h-8 text-slate-300 mx-auto" />
             <p className="text-sm font-medium text-slate-600">
@@ -155,7 +166,7 @@ function CompareContent() {
                   <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-500 w-48">
                     Tiêu chí
                   </th>
-                  {compared.map((m) => (
+                  {effectiveCompared.map((m) => (
                     <th key={m.slug} className="p-4 align-top">
                       <span className="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold mb-1">
                         {m.brand?.name}
@@ -261,7 +272,7 @@ function CompareContent() {
                     <td className="p-4 font-semibold text-slate-600 text-xs sm:text-sm">
                       {row.label}
                     </td>
-                    {compared.map((m) => (
+                    {effectiveCompared.map((m) => (
                       <td key={m.slug} className="p-4 text-slate-900 align-top">
                         {row.render(m)}
                       </td>

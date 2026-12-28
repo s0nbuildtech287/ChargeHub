@@ -2,7 +2,7 @@ package com.chargehub.web;
 
 import com.chargehub.domain.Station;
 import com.chargehub.domain.StatusReport;
-import com.chargehub.service.OsmSyncService;
+import com.chargehub.sync.OsmSyncService;
 import com.chargehub.service.StationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

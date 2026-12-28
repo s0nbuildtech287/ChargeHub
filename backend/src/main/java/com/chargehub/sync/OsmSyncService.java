@@ -1,4 +1,4 @@
-package com.chargehub.service;
+package com.chargehub.sync;
 
 import com.chargehub.domain.Station;
 import com.chargehub.repository.StationRepository;
@@ -40,12 +40,12 @@ public class OsmSyncService {
 
     public int syncVietnamStations() {
         // Strictly within Vietnam national boundary (ISO3166-1 = VN)
-        // Include amenity=charging_station plus stations tagged by name/brand (V-Green, Trạm sạc, EBoost, EV One)
+        // Include amenity=charging_station plus stations tagged by name/brand (V-Green, Tráº¡m sáº¡c, EBoost, EV One)
         String query = "[out:json][timeout:35];area[\"ISO3166-1\"=\"VN\"]->.vn;("
                 + "node[\"amenity\"=\"charging_station\"](area.vn);"
                 + "way[\"amenity\"=\"charging_station\"](area.vn);"
-                + "node[\"name\"~\"Trạm sạc|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
-                + "way[\"name\"~\"Trạm sạc|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
+                + "node[\"name\"~\"Tráº¡m sáº¡c|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
+                + "way[\"name\"~\"Tráº¡m sáº¡c|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
                 + "node[\"brand\"~\"V-Green|VGreen|EBoost|EV One\",i](area.vn);"
                 + ");out center;";
         try {
@@ -92,9 +92,9 @@ public class OsmSyncService {
                 String city = resolveCity(lat, lng, tags);
 
                 if (name.isBlank()) {
-                    name = brand.isBlank() ? "Trạm sạc công cộng (" + displayCity(city) + ")" : "Trạm sạc " + brand;
+                    name = brand.isBlank() ? "Tráº¡m sáº¡c cÃ´ng cá»™ng (" + displayCity(city) + ")" : "Tráº¡m sáº¡c " + brand;
                 } else {
-                    name = name.replaceAll("(?i)^(Trạm sạc\\s+)+", "Trạm sạc ");
+                    name = name.replaceAll("(?i)^(Tráº¡m sáº¡c\\s+)+", "Tráº¡m sáº¡c ");
                 }
 
                 String street = tags.path("addr:street").asText("");
@@ -124,7 +124,7 @@ public class OsmSyncService {
                 st.setSourceType(sourceType);
                 st.setVehicleSupport(resolveVehicleSupport(name, tags));
                 st.setCrowdStatus(Station.CrowdStatus.UNKNOWN);
-                st.setAmenities("Dữ liệu công khai OpenStreetMap");
+                st.setAmenities("Dá»¯ liá»‡u cÃ´ng khai OpenStreetMap");
                 st.setPricePerKwhVnd(3858L);
                 toSave.add(st);
             }
@@ -142,18 +142,18 @@ public class OsmSyncService {
 
     private String resolveCity(double lat, double lng, JsonNode tags) {
         String raw = (tags.path("addr:city").asText("") + " " + tags.path("addr:province").asText("")).toLowerCase();
-        if (raw.contains("hà nội") || raw.contains("hanoi") || (lat >= 20.85 && lat <= 21.25 && lng >= 105.60 && lng <= 106.02)) {
+        if (raw.contains("hÃ  ná»™i") || raw.contains("hanoi") || (lat >= 20.85 && lat <= 21.25 && lng >= 105.60 && lng <= 106.02)) {
             return "Hanoi";
         }
-        if (raw.contains("hồ chí minh") || raw.contains("ho chi minh") || raw.contains("hcm") || (lat >= 10.60 && lat <= 10.98 && lng >= 106.48 && lng <= 106.92)) {
+        if (raw.contains("há»“ chÃ­ minh") || raw.contains("ho chi minh") || raw.contains("hcm") || (lat >= 10.60 && lat <= 10.98 && lng >= 106.48 && lng <= 106.92)) {
             return "HCMC";
         }
         String cityTag = tags.path("addr:province").asText(tags.path("addr:city").asText(""));
-        return cityTag.isBlank() ? "Toàn quốc" : cityTag;
+        return cityTag.isBlank() ? "ToÃ n quá»‘c" : cityTag;
     }
 
     private String displayCity(String city) {
-        if ("Hanoi".equals(city)) return "Hà Nội";
+        if ("Hanoi".equals(city)) return "HÃ  Ná»™i";
         if ("HCMC".equals(city)) return "TP.HCM";
         return city;
     }
@@ -163,13 +163,13 @@ public class OsmSyncService {
         boolean hasScooterTag = "yes".equalsIgnoreCase(tags.path("motorcycle").asText(""))
                 || "yes".equalsIgnoreCase(tags.path("scooter").asText(""))
                 || "yes".equalsIgnoreCase(tags.path("moped").asText(""))
-                || lower.contains("xe máy")
-                || lower.contains("đổi pin");
+                || lower.contains("xe mÃ¡y")
+                || lower.contains("Ä‘á»•i pin");
         boolean hasCarTag = "yes".equalsIgnoreCase(tags.path("motorcar").asText(""))
                 || tags.has("socket:ccs2")
                 || tags.has("socket:type2")
                 || tags.has("socket:chademo")
-                || lower.contains("ô tô")
+                || lower.contains("Ã´ tÃ´")
                 || lower.contains("oto");
 
         if (hasScooterTag && !hasCarTag) return Station.VehicleSupport.SCOOTER;

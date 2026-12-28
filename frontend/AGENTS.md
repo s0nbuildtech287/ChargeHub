@@ -1,3 +1,7 @@
+## ChargeHub Frontend Rules
+- **Mandatory:** Before editing UI, components, or refactoring frontend code, read the relevant `SKILL.md` files in `../SKILLS/` (`frontend-design`, `better-design`, `ui-audit`, `codebase-architecture`, `tidy`).
+- Follow root `../AGENTS.md` for component boundaries and `npm run lint && npm run build` verification.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

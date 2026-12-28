@@ -1,8 +1,9 @@
-package com.chargehub.service;
+package com.chargehub.sync;
 
 import com.chargehub.domain.Station;
 import com.chargehub.domain.StationNewsLead;
 import com.chargehub.repository.StationNewsLeadRepository;
+import com.chargehub.service.StationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -34,16 +35,16 @@ public class DailySyncAgentService {
     private static final Logger log = LoggerFactory.getLogger(DailySyncAgentService.class);
 
     private static final List<String> RSS_QUERIES = List.of(
-            "trạm sạc xe điện khai trương",
-            "siêu trạm sạc V-Green",
-            "tủ đổi pin xe máy điện"
+            "tráº¡m sáº¡c xe Ä‘iá»‡n khai trÆ°Æ¡ng",
+            "siÃªu tráº¡m sáº¡c V-Green",
+            "tá»§ Ä‘á»•i pin xe mÃ¡y Ä‘iá»‡n"
     );
 
     private static final List<String> KNOWN_PROVINCES = List.of(
-            "Hà Nội", "TP.HCM", "Hồ Chí Minh", "Nam Định", "Ninh Bình", "Hải Phòng",
-            "Đà Nẵng", "Bắc Ninh", "Quảng Ninh", "Thanh Hóa", "Nghệ An", "Huế",
-            "Khánh Hòa", "Nha Trang", "Cần Thơ", "Bình Dương", "Đồng Nai", "Vũng Tàu",
-            "Lào Cai", "Thái Nguyên", "Hải Dương", "Thái Bình", "Vĩnh Phúc"
+            "HÃ  Ná»™i", "TP.HCM", "Há»“ ChÃ­ Minh", "Nam Äá»‹nh", "Ninh BÃ¬nh", "Háº£i PhÃ²ng",
+            "ÄÃ  Náºµng", "Báº¯c Ninh", "Quáº£ng Ninh", "Thanh HÃ³a", "Nghá»‡ An", "Huáº¿",
+            "KhÃ¡nh HÃ²a", "Nha Trang", "Cáº§n ThÆ¡", "BÃ¬nh DÆ°Æ¡ng", "Äá»“ng Nai", "VÅ©ng TÃ u",
+            "LÃ o Cai", "ThÃ¡i NguyÃªn", "Háº£i DÆ°Æ¡ng", "ThÃ¡i BÃ¬nh", "VÄ©nh PhÃºc"
     );
 
     public record AgentStatus(
@@ -143,7 +144,7 @@ public class DailySyncAgentService {
                     StationNewsLead lead = new StationNewsLead();
                     lead.setTitle(title);
                     lead.setSourceUrl(link);
-                    lead.setPublisher(source.isBlank() ? "Tin tức công khai" : source);
+                    lead.setPublisher(source.isBlank() ? "Tin tá»©c cÃ´ng khai" : source);
                     lead.setPublishedAt(pubDate);
                     lead.setDetectedPlace(detectProvince(title));
                     lead.setCategory(detectCategory(title));
@@ -161,24 +162,24 @@ public class DailySyncAgentService {
     @Transactional
     public Station approveLead(Long leadId, String customName, String customAddress, String customCity, Station.VehicleSupport support) {
         StationNewsLead lead = leadRepository.findById(leadId)
-                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy tin gợi ý #" + leadId));
+                .orElseThrow(() -> new NoSuchElementException("KhÃ´ng tÃ¬m tháº¥y tin gá»£i Ã½ #" + leadId));
 
         String place = (customCity != null && !customCity.isBlank())
                 ? customCity
-                : (lead.getDetectedPlace() != null ? lead.getDetectedPlace() : "Hà Nội");
+                : (lead.getDetectedPlace() != null ? lead.getDetectedPlace() : "HÃ  Ná»™i");
         String address = (customAddress != null && !customAddress.isBlank())
                 ? customAddress
                 : place;
         String name = (customName != null && !customName.isBlank())
                 ? customName
-                : "Trạm mới từ tin tức (" + place + ")";
+                : "Tráº¡m má»›i tá»« tin tá»©c (" + place + ")";
 
-        double[] coords = geocodeAddress(address + ", Việt Nam");
+        double[] coords = geocodeAddress(address + ", Viá»‡t Nam");
         double lat = coords != null ? coords[0] : 21.0285;
         double lng = coords != null ? coords[1] : 105.8048;
 
-        String cityKey = place.toLowerCase().contains("hà nội") ? "Hanoi"
-                : (place.toLowerCase().contains("hồ chí minh") || place.toLowerCase().contains("hcm")) ? "HCMC"
+        String cityKey = place.toLowerCase().contains("hÃ  ná»™i") ? "Hanoi"
+                : (place.toLowerCase().contains("há»“ chÃ­ minh") || place.toLowerCase().contains("hcm")) ? "HCMC"
                 : place;
 
         Station created = stationService.createCommunityOrHostStation(
@@ -189,7 +190,7 @@ public class DailySyncAgentService {
                 lng,
                 Station.SourceType.COMMUNITY,
                 support != null ? support : Station.VehicleSupport.BOTH,
-                "Nguồn tin tức: " + lead.getPublisher(),
+                "Nguá»“n tin tá»©c: " + lead.getPublisher(),
                 null,
                 null,
                 3858L,
@@ -204,7 +205,7 @@ public class DailySyncAgentService {
     @Transactional
     public void dismissLead(Long leadId) {
         StationNewsLead lead = leadRepository.findById(leadId)
-                .orElseThrow(() -> new NoSuchElementException("Không tìm thấy tin gợi ý #" + leadId));
+                .orElseThrow(() -> new NoSuchElementException("KhÃ´ng tÃ¬m tháº¥y tin gá»£i Ã½ #" + leadId));
         lead.setStatus(StationNewsLead.LeadStatus.DISMISSED);
         leadRepository.save(lead);
     }
@@ -222,7 +223,7 @@ public class DailySyncAgentService {
             approveLead(
                     lead.getId(),
                     lead.getTitle().length() > 75 ? lead.getTitle().substring(0, 75) : lead.getTitle(),
-                    lead.getDetectedPlace() != null ? lead.getDetectedPlace() : "Việt Nam",
+                    lead.getDetectedPlace() != null ? lead.getDetectedPlace() : "Viá»‡t Nam",
                     lead.getDetectedPlace(),
                     Station.VehicleSupport.BOTH
             );
@@ -243,13 +244,13 @@ public class DailySyncAgentService {
 
     private boolean isNoiseArticle(String title) {
         String lower = title.toLowerCase();
-        return lower.contains("thuế")
-                || lower.contains("nhập khẩu")
-                || lower.contains("giảm giá")
+        return lower.contains("thuáº¿")
+                || lower.contains("nháº­p kháº©u")
+                || lower.contains("giáº£m giÃ¡")
                 || lower.contains("podcast")
-                || lower.contains("cổ phiếu")
-                || lower.contains("đề xuất miễn phí")
-                || lower.contains("trận địa");
+                || lower.contains("cá»• phiáº¿u")
+                || lower.contains("Ä‘á» xuáº¥t miá»…n phÃ­")
+                || lower.contains("tráº­n Ä‘á»‹a");
     }
 
     private double[] geocodeAddress(String query) {
@@ -289,18 +290,18 @@ public class DailySyncAgentService {
                 return p;
             }
         }
-        return "Toàn quốc";
+        return "ToÃ n quá»‘c";
     }
 
     private String detectCategory(String title) {
         String lower = title.toLowerCase();
-        if (lower.contains("pin") || lower.contains("đổi pin") || lower.contains("lfp")) {
+        if (lower.contains("pin") || lower.contains("Ä‘á»•i pin") || lower.contains("lfp")) {
             return "PIN_CONG_NGHE";
         }
-        if (lower.contains("ra mắt") || lower.contains("mẫu xe") || lower.contains("vf ")) {
+        if (lower.contains("ra máº¯t") || lower.contains("máº«u xe") || lower.contains("vf ")) {
             return "XE_MOI";
         }
-        if (lower.contains("chính sách") || lower.contains("vùng phát thải") || lower.contains("vỉa hè")) {
+        if (lower.contains("chÃ­nh sÃ¡ch") || lower.contains("vÃ¹ng phÃ¡t tháº£i") || lower.contains("vá»‰a hÃ¨")) {
             return "CHINH_SACH";
         }
         return "HA_TANG";

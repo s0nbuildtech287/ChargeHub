@@ -29,22 +29,28 @@ function VehicleDetailContent() {
 
   useEffect(() => {
     if (!slug) return;
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
     api
       .getVehicleDetail(slug)
       .then((res) => {
+        if (cancelled) return;
         setModel(res.model);
         setCompatibleCount(res.compatibleStationsCount);
+        setError(null);
+        setLoading(false);
       })
       .catch((err) => {
+        if (cancelled) return;
         setError(
           err instanceof Error
             ? err.message
             : "Không tìm thấy thông tin mẫu xe này."
         );
-      })
-      .finally(() => setLoading(false));
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   if (loading) {

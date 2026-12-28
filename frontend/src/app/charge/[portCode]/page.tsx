@@ -67,8 +67,25 @@ function ChargePortContent() {
   }, [portCode]);
 
   useEffect(() => {
-    loadPort();
-  }, [loadPort]);
+    let cancelled = false;
+    api
+      .getPortInfo(portCode)
+      .then((res) => {
+        if (cancelled) return;
+        setPort(res.port);
+        setStation(res.station);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Không tải được thông tin ổ sạc");
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [portCode]);
 
   useEffect(() => {
     if (!session || session.status !== "ACTIVE") return;

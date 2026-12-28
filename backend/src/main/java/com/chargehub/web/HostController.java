@@ -11,7 +11,7 @@ import com.chargehub.repository.StationNewsLeadRepository;
 import com.chargehub.repository.StationRepository;
 import com.chargehub.repository.TransactionRepository;
 import com.chargehub.service.ChargingService;
-import com.chargehub.service.DailySyncAgentService;
+import com.chargehub.sync.DailySyncAgentService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

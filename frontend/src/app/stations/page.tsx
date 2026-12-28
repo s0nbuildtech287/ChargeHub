@@ -1,32 +1,31 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
   Zap,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
   Plus,
   RefreshCw,
-  Navigation,
   X,
-  LocateFixed,
   Map as MapIcon,
   List,
   Heart,
 } from "lucide-react";
+import { ReportStationModal } from "@/components/stations/ReportStationModal";
+import { StationDetailPanel } from "@/components/stations/StationDetailPanel";
+import {
+  sourceLabel,
+  statusBadge,
+  vehicleLabel,
+} from "@/components/stations/stationBadges";
 import {
   api,
   CrowdStatus,
   formatVnd,
-  SourceType,
   Station,
   StatusReport,
-  VehicleSupport,
 } from "@/lib/api";
 
 const StationMap = dynamic(() => import("@/components/StationMap"), {
@@ -43,55 +42,6 @@ const CITY_CENTERS: Record<string, [number, number]> = {
   HCMC: [10.7865, 106.695],
   ALL: [16.05, 107.8],
 };
-
-function statusBadge(status: CrowdStatus) {
-  switch (status) {
-    case "AVAILABLE":
-      return {
-        label: "Còn trống",
-        cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      };
-    case "BUSY":
-      return {
-        label: "Đang đông",
-        cls: "bg-amber-50 text-amber-700 border-amber-200",
-      };
-    case "BROKEN":
-      return {
-        label: "Đang hỏng",
-        cls: "bg-red-50 text-red-700 border-red-200",
-      };
-    default:
-      return {
-        label: "Chưa có báo cáo",
-        cls: "bg-slate-100 text-slate-600 border-slate-200",
-      };
-  }
-}
-
-function sourceLabel(source: SourceType) {
-  switch (source) {
-    case "CHARGEHUB":
-      return { text: "ChargeHub QR", cls: "bg-emerald-600 text-white" };
-    case "VGREEN":
-      return { text: "V-Green", cls: "bg-sky-600 text-white" };
-    case "COMMUNITY":
-      return { text: "Tài xế báo", cls: "bg-slate-800 text-white" };
-    default:
-      return { text: "Công cộng", cls: "bg-slate-600 text-white" };
-  }
-}
-
-function vehicleLabel(v: VehicleSupport) {
-  switch (v) {
-    case "SCOOTER":
-      return "Xe máy điện";
-    case "CAR":
-      return "Ô tô điện";
-    default:
-      return "Xe máy & Ô tô";
-  }
-}
 
 export default function StationsPage() {
   return (
@@ -142,21 +92,15 @@ function StationsContent() {
   const [toast, setToast] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
-  const [newName, setNewName] = useState("");
-  const [newAddress, setNewAddress] = useState("");
-  const [newCity, setNewCity] = useState<"Hanoi" | "HCMC">("Hanoi");
-  const [newVehicle, setNewVehicle] = useState<VehicleSupport>("SCOOTER");
-  const [newLat, setNewLat] = useState("21.0285");
-  const [newLng, setNewLng] = useState("105.8048");
-  const [newAmenities, setNewAmenities] = useState("");
-
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("chargehub_favorites");
-      if (raw) setFavoriteIds(JSON.parse(raw));
-    } catch {
-      // ignore
-    }
+    Promise.resolve().then(() => {
+      try {
+        const raw = localStorage.getItem("chargehub_favorites");
+        if (raw) setFavoriteIds(JSON.parse(raw));
+      } catch {
+        // ignore
+      }
+    });
   }, []);
 
   const toggleFavorite = (id: number) => {
@@ -237,13 +181,18 @@ function StationsContent() {
   }, [city, sourceFilter, vehicleFilter, debouncedQuery, viewportBounds]);
 
   useEffect(() => {
-    fetchStations();
+    const t = setTimeout(() => {
+      void fetchStations();
+    }, 0);
+    return () => clearTimeout(t);
   }, [fetchStations]);
 
+  const selectedId = selected?.id ?? null;
+  const selectedIsOsm = selected?.address.includes("(OpenStreetMap)") ?? false;
+
   useEffect(() => {
-    if (!selected) return;
-    const selectedId = selected.id;
-    if (selected.address.includes("(OpenStreetMap)")) {
+    if (!selectedId) return;
+    if (selectedIsOsm) {
       api
         .getStation(selectedId)
         .then((resolved) => {
@@ -260,7 +209,7 @@ function StationsContent() {
       .getReports(selectedId)
       .then(setReports)
       .catch(() => setReports([]));
-  }, [selected?.id]);
+  }, [selectedId, selectedIsOsm]);
 
   const displayedStations = useMemo(
     () =>
@@ -304,50 +253,6 @@ function StationsContent() {
       showNotice(err instanceof Error ? err.message : "Đồng bộ OSM thất bại");
     } finally {
       setSyncingOsm(false);
-    }
-  };
-
-  const handleUseCurrentGps = () => {
-    if (!navigator.geolocation) {
-      showNotice("Trình duyệt không hỗ trợ lấy GPS");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setNewLat(pos.coords.latitude.toFixed(6));
-        setNewLng(pos.coords.longitude.toFixed(6));
-        showNotice("Đã cập nhật tọa độ GPS hiện tại");
-      },
-      () => showNotice("Không lấy được quyền GPS")
-    );
-  };
-
-  const handleAddStation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim() || !newAddress.trim()) return;
-    const center = CITY_CENTERS[newCity];
-    const lat = parseFloat(newLat) || center[0];
-    const lng = parseFloat(newLng) || center[1];
-    try {
-      const created = await api.createStation({
-        name: newName.trim(),
-        address: newAddress.trim(),
-        city: newCity,
-        lat,
-        lng,
-        sourceType: "COMMUNITY",
-        vehicleSupport: newVehicle,
-        amenities: newAmenities.trim() || "Điểm mới do tài xế đóng góp",
-      });
-      setShowAddModal(false);
-      setNewName("");
-      setNewAddress("");
-      setNewAmenities("");
-      showNotice("Đã thêm trạm mới lên bản đồ");
-      await fetchStations();
-      setSelected(created);
-    } catch (err) {
-      showNotice(err instanceof Error ? err.message : "Không thêm được trạm");
     }
   };
 
@@ -541,205 +446,17 @@ function StationsContent() {
 
         <div className="flex-1 overflow-y-auto">
           {selected ? (
-            <div className="p-4 space-y-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                    <span
-                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                        sourceLabel(selected.sourceType).cls
-                      }`}
-                    >
-                      {sourceLabel(selected.sourceType).text}
-                    </span>
-                    <span
-                      className={`rounded border px-2 py-0.5 text-xs font-medium ${
-                        statusBadge(selected.crowdStatus).cls
-                      }`}
-                    >
-                      {statusBadge(selected.crowdStatus).label}
-                    </span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                      {vehicleLabel(selected.vehicleSupport)}
-                    </span>
-                  </div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    {selected.name}
-                  </h2>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {selected.address}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(selected.id)}
-                    aria-label="Lưu trạm yêu thích"
-                    className={`rounded-lg p-1.5 ${
-                      favoriteIds.includes(selected.id)
-                        ? "text-rose-600 bg-rose-50"
-                        : "text-slate-400 hover:bg-slate-100"
-                    }`}
-                  >
-                    <Heart
-                      className={`h-4 w-4 ${
-                        favoriteIds.includes(selected.id) ? "fill-current" : ""
-                      }`}
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    aria-label="Đóng chi tiết trạm"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                <div>
-                  <span className="text-slate-500">
-                    {selected.sourceType === "CHARGEHUB"
-                      ? "Giá sạc: "
-                      : "Giá tham khảo: "}
-                  </span>
-                  <span className="font-bold text-slate-900 tabular-nums">
-                    {formatVnd(selected.pricePerKwhVnd)}/kWh
-                  </span>
-                </div>
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-1 font-semibold text-sky-700 hover:underline"
-                >
-                  <Navigation className="h-3.5 w-3.5" />
-                  <span>Chỉ đường</span>
-                </a>
-              </div>
-
-              {selected.amenities && (
-                <p className="text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">Tiện ích: </span>
-                  {selected.amenities}
-                </p>
-              )}
-
-              {selected.ports && selected.ports.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-slate-900">
-                    Ổ cắm khả dụng ({selected.ports.length} ổ)
-                  </h3>
-                  <div className="grid grid-cols-1 gap-2">
-                    {selected.ports.map((p) => {
-                      const idle = p.status === "IDLE";
-                      return (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2"
-                        >
-                          <div>
-                            <div className="text-sm font-semibold text-slate-900">
-                              {p.label}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              Mã: {p.portCode} •{" "}
-                              {p.status === "IDLE"
-                                ? "Đang trống"
-                                : p.status === "CHARGING"
-                                  ? `Đang sạc (${p.currentWatts.toFixed(0)}W)`
-                                  : p.status === "FAULT"
-                                    ? "Lỗi an toàn"
-                                    : "Bảo trì"}
-                            </div>
-                          </div>
-                          <Link
-                            href={`/charge/${p.portCode}`}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                              idle
-                                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                            }`}
-                          >
-                            {idle ? "Sạc ngay" : "Xem"}
-                          </Link>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
-                <div className="text-xs font-bold text-slate-900">
-                  Báo cáo tình trạng thực tế (1 chạm)
-                </div>
-                <input
-                  id="report-note"
-                  name="reportNote"
-                  value={reportNote}
-                  onChange={(e) => setReportNote(e.target.value)}
-                  placeholder="Ghi chú nhanh (VD: Xếp hàng 4 xe, trụ 2 lỗi)..."
-                  aria-label="Ghi chú tình trạng trạm"
-                  className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs outline-none focus:border-slate-900"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleReportStatus("AVAILABLE")}
-                    className="flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Trống</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleReportStatus("BUSY")}
-                    className="flex items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100"
-                  >
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>Đang đông</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleReportStatus("BROKEN")}
-                    className="flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                  >
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    <span>Bị hỏng</span>
-                  </button>
-                </div>
-
-                {reports.length > 0 && (
-                  <div className="pt-2 border-t border-slate-100 space-y-1">
-                    <div className="text-[11px] font-semibold text-slate-500">
-                      Cập nhật gần đây từ tài xế
-                    </div>
-                    {reports.slice(0, 3).map((r) => (
-                      <div
-                        key={r.id}
-                        className="flex items-center justify-between text-xs text-slate-600"
-                      >
-                        <span>
-                          • {statusBadge(r.reportedStatus).label}
-                          {r.note ? `: ${r.note}` : ""}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="w-full rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-              >
-                Xem danh sách ({displayedStations.length} điểm trong vùng xem)
-              </button>
-            </div>
+            <StationDetailPanel
+              station={selected}
+              reports={reports}
+              isFavorite={favoriteIds.includes(selected.id)}
+              totalDisplayed={displayedStations.length}
+              reportNote={reportNote}
+              onReportNoteChange={setReportNote}
+              onReportStatus={handleReportStatus}
+              onToggleFavorite={toggleFavorite}
+              onClose={() => setSelected(null)}
+            />
           ) : (
             <div className="divide-y divide-slate-100">
               {loading ? (
@@ -850,180 +567,16 @@ function StationsContent() {
 
       {/* Modal Report New Station */}
       {showAddModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-station-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-        >
-          <form
-            onSubmit={handleAddStation}
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3
-                id="add-station-title"
-                className="text-base font-bold text-slate-900"
-              >
-                Báo trạm sạc mới mở
-              </h3>
-              <button
-                type="button"
-                aria-label="Đóng hộp thoại"
-                onClick={() => setShowAddModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div>
-              <label
-                htmlFor="new-station-name"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Tên điểm sạc / Quán
-              </label>
-              <input
-                id="new-station-name"
-                name="name"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="VD: Trạm V-Green mới mở ngõ 12..."
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="new-station-address"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Địa chỉ
-              </label>
-              <input
-                id="new-station-address"
-                name="address"
-                required
-                value={newAddress}
-                onChange={(e) => setNewAddress(e.target.value)}
-                placeholder="Số nhà, tên đường, quận..."
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label
-                  htmlFor="new-station-city"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Thành phố
-                </label>
-                <select
-                  id="new-station-city"
-                  name="city"
-                  value={newCity}
-                  onChange={(e) => setNewCity(e.target.value as "Hanoi" | "HCMC")}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-                >
-                  <option value="Hanoi">Hà Nội</option>
-                  <option value="HCMC">TP.HCM</option>
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="new-station-vehicle"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Loại xe hỗ trợ
-                </label>
-                <select
-                  id="new-station-vehicle"
-                  name="vehicleSupport"
-                  value={newVehicle}
-                  onChange={(e) =>
-                    setNewVehicle(e.target.value as VehicleSupport)
-                  }
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-                >
-                  <option value="SCOOTER">Xe máy điện</option>
-                  <option value="CAR">Ô tô điện</option>
-                  <option value="BOTH">Cả hai</option>
-                </select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label
-                  htmlFor="new-station-lat"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Vĩ độ (Lat)
-                </label>
-                <input
-                  id="new-station-lat"
-                  name="lat"
-                  value={newLat}
-                  onChange={(e) => setNewLat(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="new-station-lng"
-                  className="block text-xs font-semibold text-slate-700 mb-1"
-                >
-                  Kinh độ (Lng)
-                </label>
-                <input
-                  id="new-station-lng"
-                  name="lng"
-                  value={newLng}
-                  onChange={(e) => setNewLng(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-                />
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleUseCurrentGps}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:underline"
-            >
-              <LocateFixed className="h-3.5 w-3.5" />
-              <span>Lấy tọa độ GPS hiện tại</span>
-            </button>
-            <div>
-              <label
-                htmlFor="new-station-amenities"
-                className="block text-xs font-semibold text-slate-700 mb-1"
-              >
-                Ghi chú (số trụ, giá điện/gửi xe...)
-              </label>
-              <input
-                id="new-station-amenities"
-                name="amenities"
-                value={newAmenities}
-                onChange={(e) => setNewAmenities(e.target.value)}
-                placeholder="VD: 2 trụ sạc nhanh, có chỗ ngồi mát"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-600"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
-              >
-                Đăng lên bản đồ
-              </button>
-            </div>
-          </form>
-        </div>
+        <ReportStationModal
+          onClose={() => setShowAddModal(false)}
+          onNotify={showNotice}
+          onCreated={async (created) => {
+            setShowAddModal(false);
+            showNotice("Đã thêm trạm mới lên bản đồ");
+            await fetchStations();
+            setSelected(created);
+          }}
+        />
       )}
     </main>
   );

@@ -1,5 +1,8 @@
 package com.chargehub.service;
 
+import com.chargehub.sync.DilabSyncService;
+import com.chargehub.sync.OsmSyncService;
+
 import com.chargehub.domain.Port;
 import com.chargehub.domain.Station;
 import com.chargehub.domain.StatusReport;

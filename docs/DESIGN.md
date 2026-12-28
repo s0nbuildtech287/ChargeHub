@@ -1,17 +1,28 @@
-# ChargeHub — Design & Architecture Document (Java Spring Boot + Next.js)
+# ChargeHub — Architecture & Design Document
 
 ## 1. Product Overview
-**ChargeHub** combines two core capabilities for EV riders and drivers in Vietnam (Hanoi & HCMC):
-1. **Unified EV Station Map & Crowdsourced Status:** Displays public stations (synced from OpenStreetMap Overpass API, e.g., V-Green, EBoost) alongside ChargeHub partner micro-charging points (local eateries, cafes, boarding houses, parking lots). Drivers can submit 1-tap live status reports (`available`, `busy`, `broken`) or report newly built stations.
-2. **Zero-Install QR Charging & Billing (with Virtual IoT Simulator):** Drivers scan a QR code at a ChargeHub port (`/charge/[portCode]`), pick a quick top-up amount (10k / 20k / 50k VND), pay via VietQR (with an instant webhook simulator for MVP testing), and monitor live charging telemetry (Watts, kWh, VND) with automatic cut-off when full or balance exhausted.
+**ChargeHub** is an Electric Mobility Ecosystem platform for EV riders and drivers in Vietnam:
+1. **Ecosystem Home (`/`):** Unified search, live station counts, featured EVs, and latest EV news.
+2. **Charging Network (`/stations` & `/charge/[portCode]`):** Viewport-optimized nationwide charging map (17,796+ stations across V-Green, public providers, and ChargeHub QR micro-hosts), 1-tap crowd status reports, favorites, and zero-install QR charging + VietQR billing.
+3. **EV Discovery & Comparison (`/vehicles`, `/vehicles/[slug]`, `/compare`):** Verified specs and reference prices for VinFast, BYD, and Dat Bike with official source URLs and compatible station counts.
+4. **EV News (`/news`):** Categorized EV news leads (`HA_TANG`, `XE_MOI`, `PIN_CONG_NGHE`, `CHINH_SACH`) linking directly to original publishers.
+5. **EV Tools (`/tools`):** Electricity vs. gasoline cost comparison and charging time/cost estimator.
+6. **Charging Partners (`/host`):** Protected host portal (`X-Host-Token`) for managing ChargeHub QR ports, reviewing agent news leads, and viewing live telemetry/revenue.
 
-## 2. Architecture
-- **Backend (`backend/`):** Java 21 + Spring Boot 3.4 + Maven + Spring Data JPA + H2 file DB (PostgreSQL-ready).
-  - **Decoupled IoT Layer (`com.chargehub.iot.ChargerController`):** `turnOn(portCode, maxWatts)`, `turnOff(portCode)`, `getTelemetry(portCode)`. MVP uses `SimulatedChargerController` with a scheduled telemetry ticker (`@Scheduled`) that simulates realistic EV charging curves (e.g., ~260W for e-scooters, tapering to <10W at 100% -> triggers auto-stop & refunds remaining balance).
-  - **ACID Billing (`ChargingService`):** Handles top-up, per-tick kWh deduction, auto-stop, and wallet balance preservation by driver phone/session token.
-  - **OSM Sync (`OsmSyncService`):** Fetches `amenity=charging_station` from OpenStreetMap Overpass API for Hanoi & HCMC (with curated fallback seed if offline).
-- **Frontend (`frontend/`):** Next.js App Router (TypeScript) + Tailwind CSS + Leaflet (OpenStreetMap tiles) + `Be Vietnam Pro` typography.
+## 2. Backend Architecture (`backend/src/main/java/com/chargehub/`)
+- `config/`: `CorsConfig` (CORS + interceptor registration), `HostAuthInterceptor` (`/api/host/**` auth guard), `DataSeeder`, `VehicleCatalogSeeder`.
+- `domain/`: JPA entities (`Station`, `Port`, `StatusReport`, `ChargingSession`, `DriverWallet`, `TransactionRecord`, `StationNewsLead`, `EvBrand`, `EvModel`, `EvVariant`).
+- `repository/`: Spring Data JPA repositories (including viewport bounding-box queries in `StationRepository`).
+- `service/`: Core business logic (`StationService`, `ChargingService`, `VehicleService`).
+- `sync/`: External data ingestion & scheduled agents (`OsmSyncService`, `DilabSyncService`, `DailySyncAgentService`).
+- `iot/`: Decoupled hardware interface (`ChargerController`) and MVP simulator (`SimulatedChargerController`).
+- `web/`: Thin REST controllers (`StationController`, `ChargingController`, `VehicleController`, `NewsController`, `HostAuthController`, `HostController`, `GlobalExceptionHandler`).
 
-## 3. UI & Aesthetic Direction (per `frontend-design`)
-- **Daylight-first outdoor legibility:** `#F8FAFC` canvas, `#FFFFFF` elevated cards/sheets, `#0F172A` primary ink, `#059669` (emerald) for ChargeHub active/available, `#0284C7` (sky blue) for public V-Green/OSM stations, `#D97706` (amber) for busy, `#DC2626` (crimson) for broken/offline.
-- **Thumb-zone mobile layout:** Full-bleed map with top filter pills and slide-up station detail sheet on mobile; dedicated `/charge/[portCode]` live meter view with `tabular-nums`; `/host` dashboard for micro-hosts to manage ports, toggle maintenance, and inspect simulator/revenue.
+## 3. Frontend Architecture (`frontend/src/`)
+- `app/`: Next.js App Router pages (`/`, `/stations`, `/vehicles`, `/vehicles/[slug]`, `/compare`, `/news`, `/tools`, `/charge`, `/charge/[portCode]`, `/host`).
+- `components/`:
+  - `TopNav.tsx`: Desktop top bar + mobile bottom navigation.
+  - `StationMap.tsx`: Leaflet map with viewport bounds callback and custom pins.
+  - `stations/ReportStationModal.tsx`: Community new-station submission modal.
+  - `host/HostLoginGate.tsx`, `host/HostModals.tsx`: Host auth gate, station creation modal, and QR sticker modal.
+- `lib/api.ts`: Shared TypeScript interfaces, VND formatters, host token helpers, and typed API client.

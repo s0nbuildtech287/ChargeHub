@@ -7,7 +7,6 @@ import {
   MapPin,
   Car,
   Calculator,
-  Newspaper,
   Search,
   Zap,
   ExternalLink,
