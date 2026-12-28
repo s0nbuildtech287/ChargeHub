@@ -9,6 +9,8 @@ interface StationMapProps {
   selectedStation: Station | null;
   cityCenter: [number, number];
   cityZoom?: number;
+  userLocation?: { lat: number; lng: number } | null;
+  radiusKm?: number;
   onSelect: (station: Station) => void;
   onBoundsChange?: (bounds: {
     minLat: number;
@@ -55,13 +57,33 @@ function statusText(status: Station["crowdStatus"]): string {
     case "BROKEN":
       return "Đang hỏng";
     default:
-      return "Chưa có báo cáo";
+      return "Chưa rõ tình trạng";
   }
+}
+
+function isSwapStation(st: Station): boolean {
+  if (st.facilityType === "BATTERY_SWAP") return true;
+  const hay = [st.name, st.amenities, st.connectorTypes, st.operatorName]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return (
+    hay.includes("đổi pin") ||
+    hay.includes("tủ pin") ||
+    hay.includes("battery_swap") ||
+    hay.includes("swap") ||
+    hay.includes("selex")
+  );
 }
 
 function buildPopupHtml(st: Station): string {
   const { fill } = getMarkerColors(st);
+  const isSwap = isSwapStation(st);
+  const typeBadge = isSwap
+    ? `<span style="display:inline-block;background:#ede9fe;color:#6d28d9;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-bottom:4px;">Tủ đổi pin</span>`
+    : `<span style="display:inline-block;background:#ccfbf1;color:#0f766e;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-bottom:4px;">Trạm sạc</span>`;
   return `<div style="min-width:190px;max-width:250px;font-family:inherit;">
+    ${typeBadge}
     <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:2px;">${escapeHtml(st.name)}</div>
     <div style="font-size:11px;color:#475569;margin-bottom:4px;line-height:1.35;">${escapeHtml(st.address)}</div>
     <div style="font-size:11px;font-weight:600;color:${fill};">${statusText(st.crowdStatus)} • ${new Intl.NumberFormat("vi-VN").format(st.pricePerKwhVnd)}đ/kWh</div>
@@ -73,12 +95,15 @@ export default function StationMap({
   selectedStation,
   cityCenter,
   cityZoom = 6,
+  userLocation = null,
+  radiusKm = 5,
   onSelect,
   onBoundsChange,
 }: StationMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  const userLayerRef = useRef<L.LayerGroup | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const stationsRef = useRef<Station[]>(stations);
   const selectedIdRef = useRef<number | null>(selectedStation?.id ?? null);
@@ -104,8 +129,9 @@ export default function StationMap({
     const isSelected = st.id === selectedIdRef.current;
     const visualSize = isSelected ? 34 : 28;
     const hitSize = 40; // Accessible touch target >= 40px
-    const badge =
-      st.sourceType === "CHARGEHUB"
+    const badge = isSwapStation(st)
+      ? "🔋"
+      : st.sourceType === "CHARGEHUB"
         ? "⚡"
         : st.sourceType === "VGREEN"
           ? "V"
@@ -239,7 +265,9 @@ export default function StationMap({
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
     const layer = L.layerGroup().addTo(map);
+    const userLayer = L.layerGroup().addTo(map);
     layerRef.current = layer;
+    userLayerRef.current = userLayer;
     mapRef.current = map;
 
     const emitBounds = () => {
@@ -268,6 +296,32 @@ export default function StationMap({
       popupRef.current = null;
     };
   }, [renderViewport]);
+
+  useEffect(() => {
+    const userLayer = userLayerRef.current;
+    if (!userLayer) return;
+    userLayer.clearLayers();
+    if (!userLocation) return;
+
+    L.circle([userLocation.lat, userLocation.lng], {
+      radius: radiusKm * 1000,
+      color: "#059669",
+      fillColor: "#10B981",
+      fillOpacity: 0.08,
+      weight: 1.5,
+      dashArray: "6 4",
+    }).addTo(userLayer);
+
+    L.circleMarker([userLocation.lat, userLocation.lng], {
+      radius: 8,
+      color: "#FFFFFF",
+      weight: 3,
+      fillColor: "#2563EB",
+      fillOpacity: 1,
+    })
+      .bindTooltip("Vị trí của bạn", { direction: "top" })
+      .addTo(userLayer);
+  }, [userLocation, radiusKm]);
 
   useEffect(() => {
     if (mapRef.current) {

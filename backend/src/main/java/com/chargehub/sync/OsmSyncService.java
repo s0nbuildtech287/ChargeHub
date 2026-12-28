@@ -44,9 +44,11 @@ public class OsmSyncService {
         String query = "[out:json][timeout:35];area[\"ISO3166-1\"=\"VN\"]->.vn;("
                 + "node[\"amenity\"=\"charging_station\"](area.vn);"
                 + "way[\"amenity\"=\"charging_station\"](area.vn);"
-                + "node[\"name\"~\"Tráº¡m sáº¡c|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
-                + "way[\"name\"~\"Tráº¡m sáº¡c|V-Green|VGreen|EBoost|EV One\",i](area.vn);"
-                + "node[\"brand\"~\"V-Green|VGreen|EBoost|EV One\",i](area.vn);"
+                + "node[\"amenity\"=\"battery_swap\"](area.vn);"
+                + "way[\"amenity\"=\"battery_swap\"](area.vn);"
+                + "node[\"name\"~\"Trạm sạc|V-Green|VGreen|EBoost|EV One|đổi pin|tủ pin|Selex\",i](area.vn);"
+                + "way[\"name\"~\"Trạm sạc|V-Green|VGreen|EBoost|EV One|đổi pin|tủ pin|Selex\",i](area.vn);"
+                + "node[\"brand\"~\"V-Green|VGreen|EBoost|EV One|Selex\",i](area.vn);"
                 + ");out center;";
         try {
             String body = "data=" + URLEncoder.encode(query, StandardCharsets.UTF_8);
@@ -118,13 +120,28 @@ public class OsmSyncService {
                 st.setExternalOsmId(osmId);
                 st.setName(name);
                 st.setAddress(address);
+                st.setDataSource("OSM");
+                st.setAddressResolved(!street.isBlank());
+                st.setPriceEstimated(true);
+                st.setOperatorName(sourceType == Station.SourceType.VGREEN
+                        ? "VinFast · V-Green"
+                        : (!brand.isBlank() ? brand : "Chưa xác định hãng"));
+                String hours = tags.path("opening_hours").asText("");
+                if (!hours.isBlank()) st.setOpeningHours(hours);
                 st.setCity(city);
                 st.setLat(lat);
                 st.setLng(lng);
                 st.setSourceType(sourceType);
-                st.setVehicleSupport(resolveVehicleSupport(name, tags));
+                boolean isSwap = "battery_swap".equalsIgnoreCase(tags.path("amenity").asText(""))
+                        || lowerBrand.contains("đổi pin")
+                        || lowerBrand.contains("tủ pin")
+                        || lowerBrand.contains("selex");
+                st.setFacilityType(isSwap ? Station.FacilityType.BATTERY_SWAP : Station.FacilityType.CHARGING);
+                st.setVehicleSupport(isSwap ? Station.VehicleSupport.SCOOTER : resolveVehicleSupport(name, tags));
+                st.setVerificationStatus(Station.VerificationStatus.UNVERIFIED);
+                st.setSourceUrl("https://www.openstreetmap.org/" + osmId);
                 st.setCrowdStatus(Station.CrowdStatus.UNKNOWN);
-                st.setAmenities("Dá»¯ liá»‡u cÃ´ng khai OpenStreetMap");
+                st.setAmenities(isSwap ? "Tủ đổi pin · Dữ liệu công khai OpenStreetMap" : "Dữ liệu công khai OpenStreetMap");
                 st.setPricePerKwhVnd(3858L);
                 toSave.add(st);
             }

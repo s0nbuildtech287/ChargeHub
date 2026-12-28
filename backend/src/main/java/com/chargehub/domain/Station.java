@@ -29,6 +29,18 @@ public class Station {
         UNKNOWN
     }
 
+    public enum FacilityType {
+        CHARGING,
+        BATTERY_SWAP
+    }
+
+    public enum VerificationStatus {
+        UNVERIFIED,
+        VERIFIED,
+        OPERATIONAL,
+        INACTIVE
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -68,6 +80,28 @@ public class Station {
     @Column(unique = true)
     private String externalOsmId;
 
+    private String operatorName;
+    private String connectorTypes;
+    private Integer maxPowerKw;
+    private Integer portCount;
+    private String openingHours;
+    private String dataSource;
+    private Boolean priceEstimated = Boolean.TRUE;
+    private Boolean addressResolved;
+
+    @Enumerated(EnumType.STRING)
+    private FacilityType facilityType = FacilityType.CHARGING;
+
+    @Enumerated(EnumType.STRING)
+    private VerificationStatus verificationStatus = VerificationStatus.UNVERIFIED;
+
+    private String sourceUrl;
+    private Instant lastVerifiedAt;
+    private Integer cabinetCapacity;
+
+    @Transient
+    private Double distanceKm;
+
     private Instant lastReportedAt;
     private Instant createdAt = Instant.now();
 
@@ -102,6 +136,34 @@ public class Station {
     public void setPricePerKwhVnd(Long pricePerKwhVnd) { this.pricePerKwhVnd = pricePerKwhVnd; }
     public String getExternalOsmId() { return externalOsmId; }
     public void setExternalOsmId(String externalOsmId) { this.externalOsmId = externalOsmId; }
+    public String getOperatorName() { return operatorName; }
+    public void setOperatorName(String operatorName) { this.operatorName = operatorName; }
+    public String getConnectorTypes() { return connectorTypes; }
+    public void setConnectorTypes(String connectorTypes) { this.connectorTypes = connectorTypes; }
+    public Integer getMaxPowerKw() { return maxPowerKw; }
+    public void setMaxPowerKw(Integer maxPowerKw) { this.maxPowerKw = maxPowerKw; }
+    public Integer getPortCount() { return portCount; }
+    public void setPortCount(Integer portCount) { this.portCount = portCount; }
+    public String getOpeningHours() { return openingHours; }
+    public void setOpeningHours(String openingHours) { this.openingHours = openingHours; }
+    public String getDataSource() { return dataSource; }
+    public void setDataSource(String dataSource) { this.dataSource = dataSource; }
+    public Boolean getPriceEstimated() { return priceEstimated; }
+    public void setPriceEstimated(Boolean priceEstimated) { this.priceEstimated = priceEstimated; }
+    public Boolean getAddressResolved() { return addressResolved; }
+    public void setAddressResolved(Boolean addressResolved) { this.addressResolved = addressResolved; }
+    public FacilityType getFacilityType() { return facilityType; }
+    public void setFacilityType(FacilityType facilityType) { this.facilityType = facilityType; }
+    public VerificationStatus getVerificationStatus() { return verificationStatus; }
+    public void setVerificationStatus(VerificationStatus verificationStatus) { this.verificationStatus = verificationStatus; }
+    public String getSourceUrl() { return sourceUrl; }
+    public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
+    public Instant getLastVerifiedAt() { return lastVerifiedAt; }
+    public void setLastVerifiedAt(Instant lastVerifiedAt) { this.lastVerifiedAt = lastVerifiedAt; }
+    public Integer getCabinetCapacity() { return cabinetCapacity; }
+    public void setCabinetCapacity(Integer cabinetCapacity) { this.cabinetCapacity = cabinetCapacity; }
+    public Double getDistanceKm() { return distanceKm; }
+    public void setDistanceKm(Double distanceKm) { this.distanceKm = distanceKm; }
     public Instant getLastReportedAt() { return lastReportedAt; }
     public void setLastReportedAt(Instant lastReportedAt) { this.lastReportedAt = lastReportedAt; }
     public Instant getCreatedAt() { return createdAt; }

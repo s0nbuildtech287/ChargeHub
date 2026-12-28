@@ -1,9 +1,13 @@
 package com.chargehub.web;
 
+import com.chargehub.domain.AppUser;
 import com.chargehub.domain.Station;
 import com.chargehub.domain.StatusReport;
-import com.chargehub.sync.OsmSyncService;
+import com.chargehub.service.RateLimitService;
 import com.chargehub.service.StationService;
+import com.chargehub.service.UserAuthService;
+import com.chargehub.sync.OsmSyncService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -39,10 +43,22 @@ public class StationController {
 
     private final StationService stationService;
     private final OsmSyncService osmSyncService;
+    private final UserAuthService userAuthService;
+    private final RateLimitService rateLimitService;
+    private final HostAuthController hostAuthController;
 
-    public StationController(StationService stationService, OsmSyncService osmSyncService) {
+    public StationController(
+            StationService stationService,
+            OsmSyncService osmSyncService,
+            UserAuthService userAuthService,
+            RateLimitService rateLimitService,
+            HostAuthController hostAuthController
+    ) {
         this.stationService = stationService;
         this.osmSyncService = osmSyncService;
+        this.userAuthService = userAuthService;
+        this.rateLimitService = rateLimitService;
+        this.hostAuthController = hostAuthController;
     }
 
     @GetMapping
@@ -67,10 +83,23 @@ public class StationController {
             @RequestParam double minLng,
             @RequestParam double maxLng,
             @RequestParam(required = false) String sourceType,
+            @RequestParam(required = false) String operator,
             @RequestParam(required = false) String vehicleSupport,
             @RequestParam(defaultValue = "400") int limit
     ) {
-        return stationService.listInViewport(minLat, maxLat, minLng, maxLng, sourceType, vehicleSupport, limit);
+        return stationService.listInViewport(minLat, maxLat, minLng, maxLng, sourceType, operator, vehicleSupport, limit);
+    }
+
+    @GetMapping("/nearby")
+    public List<Station> nearby(
+            @RequestParam double lat,
+            @RequestParam double lng,
+            @RequestParam(defaultValue = "5") double radius,
+            @RequestParam(required = false) String operator,
+            @RequestParam(required = false) String vehicleSupport,
+            @RequestParam(defaultValue = "80") int limit
+    ) {
+        return stationService.listNearby(lat, lng, radius, operator, vehicleSupport, limit);
     }
 
     @GetMapping("/{id}")
@@ -84,12 +113,26 @@ public class StationController {
     }
 
     @PostMapping("/{id}/reports")
-    public StatusReport submitReport(@PathVariable Long id, @Valid @RequestBody ReportRequest req) {
-        return stationService.submitStatusReport(id, req.status(), req.note(), req.reporterPhone());
+    public StatusReport submitReport(
+            @PathVariable Long id,
+            @Valid @RequestBody ReportRequest req,
+            HttpServletRequest httpReq
+    ) {
+        AppUser user = userAuthService.requireUser(httpReq);
+        rateLimitService.checkLimit("report:" + user.getId(), 10, 300);
+        return stationService.submitStatusReport(
+                id, req.status(), req.note(), req.reporterPhone(), user.getId(), user.getDisplayName()
+        );
     }
 
     @PostMapping
-    public Station create(@Valid @RequestBody CreateStationRequest req) {
+    public Station create(@Valid @RequestBody CreateStationRequest req, HttpServletRequest httpReq) {
+        String hostToken = httpReq.getHeader("X-Host-Token");
+        boolean isHost = hostAuthController.isValidToken(hostToken);
+        if (!isHost) {
+            AppUser user = userAuthService.requireUser(httpReq);
+            rateLimitService.checkLimit("create_station:" + user.getId(), 5, 600);
+        }
         return stationService.createCommunityOrHostStation(
                 req.name(),
                 req.address(),

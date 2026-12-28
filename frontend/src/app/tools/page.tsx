@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   BatteryCharging,
+  Bookmark,
   Calculator,
   Clock,
   Fuel,
@@ -11,10 +12,13 @@ import {
   Zap,
 } from "lucide-react";
 import { api, EvModel, formatVnd } from "@/lib/api";
+import { useAuth } from "@/components/AuthProvider";
 
 function ToolsContent() {
   const searchParams = useSearchParams();
   const initialSlug = searchParams.get("model") || "";
+  const { requireAuth } = useAuth();
+  const [savedCfgNotice, setSavedCfgNotice] = useState<string | null>(null);
 
   const [tab, setTab] = useState<"cost" | "charge">("cost");
   const [models, setModels] = useState<EvModel[]>([]);
@@ -102,56 +106,59 @@ function ToolsContent() {
   }, [batteryKwh, socFrom, socTo, chargerKw, elecPrice]);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 md:pb-12">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
-        <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-2">
-            <Calculator className="w-3.5 h-3.5" />
-            Công cụ tính toán chi phí thực tế
+    <div className="min-h-screen bg-[var(--bg-canvas)] pb-24 md:pb-12">
+      <section className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-2">
+              <Calculator className="w-3.5 h-3.5" />
+              Công cụ tính toán chi phí thực tế
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
+              Ước tính Chi phí &amp; Thời gian sạc
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+              Chọn mẫu xe có sẵn hoặc nhập thông số thực tế để tính chi phí vận hành hàng tháng.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Ước tính Chi phí & Thời gian sạc
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Chọn mẫu xe có sẵn hoặc nhập thông số thực tế để tính chi phí vận hành hàng tháng.
-          </p>
-        </div>
 
-        {/* Tabs */}
-        <div className="inline-flex p-1 rounded-xl bg-slate-200/70 gap-1">
-          <button
-            onClick={() => setTab("cost")}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-              tab === "cost"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Fuel className="w-4 h-4 text-emerald-600" />
-            So sánh Điện vs Xăng
-          </button>
-          <button
-            onClick={() => setTab("charge")}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-              tab === "charge"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Clock className="w-4 h-4 text-emerald-600" />
-            Thời gian & Chi phí sạc
-          </button>
+          <div className="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 gap-1 self-start md:self-auto">
+            <button
+              onClick={() => setTab("cost")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                tab === "cost"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+              }`}
+            >
+              <Fuel className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              So sánh Điện vs Xăng
+            </button>
+            <button
+              onClick={() => setTab("charge")}
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                tab === "charge"
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50 shadow-xs"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+              }`}
+            >
+              <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              Thời gian &amp; Chi phí sạc
+            </button>
+          </div>
         </div>
+      </section>
 
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Vehicle Preset Picker */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
-          <label className="text-sm font-semibold text-slate-700 shrink-0">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-sm font-semibold text-slate-700 dark:text-slate-200 shrink-0">
             Nạp thông số từ xe:
           </label>
           <select
             value={selectedSlug}
             onChange={(e) => handleSelectModel(e.target.value)}
-            className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="">Tùy chỉnh thông số thủ công</option>
             {models.map((m) => (
@@ -164,6 +171,32 @@ function ToolsContent() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() =>
+              requireAuth(async () => {
+                await api.updateMyProfile({
+                  savedToolConfigJson: JSON.stringify({
+                    monthlyKm,
+                    batteryKwh,
+                    rangeKm,
+                    elecPrice,
+                    gasPrice,
+                    gasLitersPer100Km,
+                    socFrom,
+                    socTo,
+                    chargerKw,
+                  }),
+                });
+                setSavedCfgNotice("Đã lưu cấu hình!");
+                setTimeout(() => setSavedCfgNotice(null), 3000);
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shrink-0"
+          >
+            <Bookmark className="w-3.5 h-3.5" />
+            <span>{savedCfgNotice || "Lưu cấu hình"}</span>
+          </button>
         </div>
 
         {tab === "cost" ? (

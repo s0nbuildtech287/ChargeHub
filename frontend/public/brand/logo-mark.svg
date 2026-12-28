@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ch-grad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <!-- Geometric rounded pin-shield container -->
+  <path d="M32 4C18.745 4 8 14.745 8 28c0 15.2 19.6 30.2 22.7 32.5a2.2 2.2 0 0 0 2.6 0C36.4 58.2 56 43.2 56 28 56 14.745 45.255 4 32 4Z" fill="url(#ch-grad)"/>
+  <!-- Charger prongs + stylized lightning bolt -->
+  <rect x="25" y="14" width="3.6" height="6.5" rx="1.8" fill="#ECFDF5"/>
+  <rect x="35.4" y="14" width="3.6" height="6.5" rx="1.8" fill="#ECFDF5"/>
+  <path d="M34.2 21.5L22.5 34.5h9.2l-2.3 11.5L41.5 32.5h-9.2l1.9-11Z" fill="#FFFFFF"/>
+</svg>

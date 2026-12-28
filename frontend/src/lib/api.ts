@@ -4,6 +4,8 @@ export const API_BASE =
 export type SourceType = "CHARGEHUB" | "VGREEN" | "PUBLIC_OTHER" | "COMMUNITY";
 export type VehicleSupport = "SCOOTER" | "CAR" | "BOTH";
 export type CrowdStatus = "AVAILABLE" | "BUSY" | "BROKEN" | "UNKNOWN";
+export type FacilityType = "CHARGING" | "BATTERY_SWAP";
+export type VerificationStatus = "UNVERIFIED" | "VERIFIED" | "OPERATIONAL" | "INACTIVE";
 export type PortStatus = "IDLE" | "CHARGING" | "MAINTENANCE" | "FAULT";
 
 export interface PortItem {
@@ -31,7 +33,21 @@ export interface Station {
   hostPhone?: string;
   amenities?: string;
   pricePerKwhVnd: number;
+  operatorName?: string;
+  connectorTypes?: string;
+  maxPowerKw?: number;
+  portCount?: number;
+  openingHours?: string;
+  dataSource?: string;
+  priceEstimated?: boolean;
+  addressResolved?: boolean;
+  facilityType?: FacilityType;
+  verificationStatus?: VerificationStatus;
+  sourceUrl?: string;
+  lastVerifiedAt?: string;
+  distanceKm?: number;
   lastReportedAt?: string;
+  createdAt?: string;
   ports: PortItem[];
 }
 
@@ -148,6 +164,25 @@ export interface EvModel {
   variants: EvVariant[];
 }
 
+export interface AppUser {
+  id: number;
+  email: string;
+  displayName: string;
+  role: "DRIVER" | "HOST";
+  savedCompareSlugs?: string;
+  savedToolConfigJson?: string;
+  createdAt?: string;
+}
+
+export interface UserReportItem {
+  id: number;
+  stationId: number;
+  stationName: string;
+  reportedStatus: CrowdStatus;
+  note: string;
+  createdAt: string;
+}
+
 export function getHostToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("chargehub_host_token");
@@ -163,6 +198,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const hostToken = path.startsWith("/host") ? getHostToken() : null;
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(hostToken ? { "X-Host-Token": hostToken } : {}),
@@ -172,7 +208,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `HTTP ${res.status}`);
+    throw new Error(data.error || data.message || `HTTP ${res.status}`);
   }
   return data as T;
 }
@@ -185,6 +221,7 @@ export const api = {
     minLng: number;
     maxLng: number;
     sourceType?: string;
+    operator?: string;
     vehicleSupport?: string;
     limit?: number;
   }) => {
@@ -197,9 +234,31 @@ export const api = {
     });
     if (params.sourceType && params.sourceType !== "ALL")
       sp.set("sourceType", params.sourceType);
+    if (params.operator && params.operator !== "ALL")
+      sp.set("operator", params.operator);
     if (params.vehicleSupport && params.vehicleSupport !== "ALL")
       sp.set("vehicleSupport", params.vehicleSupport);
     return request<Station[]>(`/stations/viewport?${sp.toString()}`);
+  },
+  listNearbyStations: (params: {
+    lat: number;
+    lng: number;
+    radius?: number;
+    operator?: string;
+    vehicleSupport?: string;
+    limit?: number;
+  }) => {
+    const sp = new URLSearchParams({
+      lat: String(params.lat),
+      lng: String(params.lng),
+      radius: String(params.radius ?? 5),
+      limit: String(params.limit ?? 80),
+    });
+    if (params.operator && params.operator !== "ALL")
+      sp.set("operator", params.operator);
+    if (params.vehicleSupport && params.vehicleSupport !== "ALL")
+      sp.set("vehicleSupport", params.vehicleSupport);
+    return request<Station[]>(`/stations/nearby?${sp.toString()}`);
   },
   listStations: (params?: {
     city?: string;
@@ -236,6 +295,7 @@ export const api = {
     lng: number;
     sourceType: SourceType;
     vehicleSupport: VehicleSupport;
+    facilityType?: FacilityType;
     amenities?: string;
     pricePerKwhVnd?: number;
     initialPorts?: number;
@@ -374,6 +434,48 @@ export const api = {
     ),
   hostStopSession: (id: number) =>
     request<ChargingSession>(`/host/sessions/${id}/stop`, { method: "POST" }),
+
+  // User Auth & Profile (httpOnly cookie session)
+  register: (payload: { email: string; password: string; displayName?: string }) =>
+    request<{ user: AppUser }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { email: string; password: string }) =>
+    request<{ user: AppUser }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  logout: () =>
+    request<{ ok: boolean }>("/auth/logout", {
+      method: "POST",
+    }),
+  getMe: () => request<{ user: AppUser }>("/auth/me"),
+  getMyFavorites: () =>
+    request<{ stationIds: number[]; stations: Station[] }>("/me/favorites"),
+  toggleMyFavorite: (stationId: number) =>
+    request<{ stationId: number; saved: boolean }>(
+      `/me/favorites/${stationId}`,
+      { method: "POST" }
+    ),
+  syncMyFavorites: (stationIds: number[]) =>
+    request<{ stationIds: number[]; stations: Station[] }>(
+      "/me/favorites/sync",
+      {
+        method: "POST",
+        body: JSON.stringify({ stationIds }),
+      }
+    ),
+  getMyReports: () => request<UserReportItem[]>("/me/reports"),
+  updateMyProfile: (payload: {
+    displayName?: string;
+    savedCompareSlugs?: string;
+    savedToolConfigJson?: string;
+  }) =>
+    request<AppUser>("/me/profile", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export function formatVnd(amount: number): string {

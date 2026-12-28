@@ -207,6 +207,7 @@ public class StationService {
             double minLng,
             double maxLng,
             String sourceType,
+            String operator,
             String vehicleSupport,
             int limit
     ) {
@@ -214,22 +215,78 @@ public class StationService {
         return stationRepository.findInViewport(minLat, maxLat, minLng, maxLng).stream()
                 .filter(s -> sourceType == null || sourceType.isBlank() || "ALL".equalsIgnoreCase(sourceType)
                         || s.getSourceType().name().equalsIgnoreCase(sourceType))
-                .filter(s -> {
-                    if (vehicleSupport == null || vehicleSupport.isBlank() || "ALL".equalsIgnoreCase(vehicleSupport)) {
-                        return true;
-                    }
-                    if ("SCOOTER".equalsIgnoreCase(vehicleSupport)) {
-                        return s.getVehicleSupport() == Station.VehicleSupport.SCOOTER
-                                || s.getVehicleSupport() == Station.VehicleSupport.BOTH;
-                    }
-                    if ("CAR".equalsIgnoreCase(vehicleSupport)) {
-                        return s.getVehicleSupport() == Station.VehicleSupport.CAR
-                                || s.getVehicleSupport() == Station.VehicleSupport.BOTH;
-                    }
-                    return s.getVehicleSupport().name().equalsIgnoreCase(vehicleSupport);
-                })
+                .filter(s -> matchesOperator(s, operator))
+                .filter(s -> matchesVehicle(s, vehicleSupport))
+                .sorted(Comparator.comparingInt(s -> hasPoorMetadata(s) ? 1 : 0))
                 .limit(cap)
                 .toList();
+    }
+
+    public List<Station> listNearby(
+            double lat,
+            double lng,
+            double radiusKm,
+            String operator,
+            String vehicleSupport,
+            int limit
+    ) {
+        double safeRadius = Math.min(Math.max(radiusKm, 0.5), 50.0);
+        int cap = Math.min(Math.max(limit, 10), 200);
+        double deltaLat = safeRadius / 111.0;
+        double deltaLng = safeRadius / (111.0 * Math.max(0.2, Math.cos(Math.toRadians(lat))));
+
+        return stationRepository.findInViewport(lat - deltaLat, lat + deltaLat, lng - deltaLng, lng + deltaLng)
+                .stream()
+                .filter(s -> matchesOperator(s, operator))
+                .filter(s -> matchesVehicle(s, vehicleSupport))
+                .map(s -> {
+                    double d = haversineKm(lat, lng, s.getLat(), s.getLng());
+                    s.setDistanceKm(Math.round(d * 100.0) / 100.0);
+                    return s;
+                })
+                .filter(s -> s.getDistanceKm() <= safeRadius)
+                .sorted(Comparator
+                        .comparingInt((Station s) -> hasPoorMetadata(s) ? 1 : 0)
+                        .thenComparingDouble(Station::getDistanceKm))
+                .limit(cap)
+                .toList();
+    }
+
+    private boolean matchesOperator(Station s, String operator) {
+        if (operator == null || operator.isBlank() || "ALL".equalsIgnoreCase(operator)) {
+            return true;
+        }
+        if ("VGREEN".equalsIgnoreCase(operator)) {
+            return s.getSourceType() == Station.SourceType.VGREEN;
+        }
+        if ("OTHER".equalsIgnoreCase(operator)) {
+            return s.getSourceType() != Station.SourceType.VGREEN;
+        }
+        String op = s.getOperatorName() != null ? s.getOperatorName() : "";
+        return op.toLowerCase(Locale.ROOT).contains(operator.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean matchesVehicle(Station s, String vehicleSupport) {
+        if (vehicleSupport == null || vehicleSupport.isBlank() || "ALL".equalsIgnoreCase(vehicleSupport)) {
+            return true;
+        }
+        if ("SCOOTER".equalsIgnoreCase(vehicleSupport)) {
+            return s.getVehicleSupport() == Station.VehicleSupport.SCOOTER
+                    || s.getVehicleSupport() == Station.VehicleSupport.BOTH;
+        }
+        if ("CAR".equalsIgnoreCase(vehicleSupport)) {
+            return s.getVehicleSupport() == Station.VehicleSupport.CAR
+                    || s.getVehicleSupport() == Station.VehicleSupport.BOTH;
+        }
+        return s.getVehicleSupport().name().equalsIgnoreCase(vehicleSupport);
+    }
+
+    private boolean hasPoorMetadata(Station s) {
+        String name = s.getName() != null ? s.getName().toLowerCase(Locale.ROOT) : "";
+        boolean genericName = name.isBlank() || name.startsWith("trạm sạc công cộng");
+        boolean noAddr = Boolean.FALSE.equals(s.getAddressResolved())
+                || (s.getAddress() != null && s.getAddress().contains("(OpenStreetMap)"));
+        return genericName && noAddr;
     }
 
     public Station getStation(Long id) {
@@ -275,6 +332,18 @@ public class StationService {
 
     @Transactional
     public StatusReport submitStatusReport(Long stationId, Station.CrowdStatus status, String note, String reporterPhone) {
+        return submitStatusReport(stationId, status, note, reporterPhone, null, null);
+    }
+
+    @Transactional
+    public StatusReport submitStatusReport(
+            Long stationId,
+            Station.CrowdStatus status,
+            String note,
+            String reporterPhone,
+            Long userId,
+            String userName
+    ) {
         Station station = getStation(stationId);
         station.setCrowdStatus(status);
         station.setLastReportedAt(Instant.now());
@@ -285,6 +354,8 @@ public class StationService {
         report.setReportedStatus(status);
         report.setNote(note);
         report.setReporterPhone(reporterPhone);
+        report.setUserId(userId);
+        report.setUserName(userName);
         return statusReportRepository.save(report);
     }
 
@@ -317,6 +388,9 @@ public class StationService {
         station.setVehicleSupport(vehicleSupport != null ? vehicleSupport : Station.VehicleSupport.SCOOTER);
         station.setCrowdStatus(Station.CrowdStatus.AVAILABLE);
         station.setAmenities(amenities);
+        String hay = ((name != null ? name : "") + " " + (amenities != null ? amenities : "")).toLowerCase(Locale.ROOT);
+        boolean isSwap = hay.contains("đổi pin") || hay.contains("tủ pin") || hay.contains("battery_swap") || hay.contains("battery swap") || hay.contains("selex");
+        station.setFacilityType(isSwap ? Station.FacilityType.BATTERY_SWAP : Station.FacilityType.CHARGING);
         station.setHostName(hostName);
         station.setHostPhone(hostPhone);
         station.setPricePerKwhVnd(pricePerKwhVnd != null ? pricePerKwhVnd : 4000L);

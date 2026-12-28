@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lock } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 interface HostLoginGateProps {
   onLogin: (accessCode: string) => Promise<void>;
@@ -20,15 +20,13 @@ export function HostLoginGate({ onLogin, error, loading }: HostLoginGateProps) {
 
   return (
     <main className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
-        <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
-          <Lock className="w-5 h-5" />
-        </div>
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm space-y-5">
+        <BrandLogo variant="full" size="md" />
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
             Cổng Đối tác Chủ điểm sạc
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Khu vực quản trị điểm sạc và duyệt dữ liệu yêu cầu mã truy cập đối tác.
           </p>
         </div>

@@ -1,24 +1,36 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
-  Zap,
   Plus,
-  RefreshCw,
   X,
   Map as MapIcon,
   List,
   Heart,
+  LocateFixed,
+  Navigation,
+  Share2,
+  QrCode,
+  AlertCircle,
+  ChevronDown,
+  BatteryCharging,
+  Car,
+  MapPin,
 } from "lucide-react";
 import { ReportStationModal } from "@/components/stations/ReportStationModal";
 import { StationDetailPanel } from "@/components/stations/StationDetailPanel";
+import { useAuth } from "@/components/AuthProvider";
 import {
-  sourceLabel,
+  facilityBadge,
+  formatStationAddress,
+  formatStationTitle,
+  hasQrPayment,
+  isBatterySwapStation,
+  operatorBadge,
   statusBadge,
-  vehicleLabel,
 } from "@/components/stations/stationBadges";
 import {
   api,
@@ -31,7 +43,7 @@ import {
 const StationMap = dynamic(() => import("@/components/StationMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-slate-100 text-sm text-slate-500">
+    <div className="flex h-full w-full items-center justify-center bg-slate-100 dark:bg-slate-900 text-sm text-slate-500">
       Đang tải bản đồ trạm sạc...
     </div>
   ),
@@ -40,14 +52,30 @@ const StationMap = dynamic(() => import("@/components/StationMap"), {
 const CITY_CENTERS: Record<string, [number, number]> = {
   Hanoi: [21.0245, 105.8125],
   HCMC: [10.7865, 106.695],
+  "Da Nang": [16.0544, 108.2022],
+  "Hai Phong": [20.8449, 106.6881],
+  "Can Tho": [10.0452, 105.7469],
+  "Nam Dinh": [20.4388, 106.1621],
   ALL: [16.05, 107.8],
 };
+
+const CITY_OPTIONS = [
+  { id: "Hanoi", label: "Hà Nội" },
+  { id: "HCMC", label: "TP.HCM" },
+  { id: "Da Nang", label: "Đà Nẵng" },
+  { id: "Hai Phong", label: "Hải Phòng" },
+  { id: "Can Tho", label: "Cần Thơ" },
+  { id: "Nam Dinh", label: "Nam Định" },
+  { id: "ALL", label: "Toàn quốc" },
+];
+
+const RADIUS_OPTIONS = [1, 3, 5, 10];
 
 export default function StationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center text-sm text-slate-500">
+        <div className="flex h-[calc(100vh-4rem)] items-center justify-center text-sm text-slate-500">
           Đang tải bản đồ trạm sạc...
         </div>
       }
@@ -61,13 +89,18 @@ function StationsContent() {
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") || "";
   const initialVehicle = searchParams.get("vehicle") || "ALL";
-  const initialSource = searchParams.get("source") || "ALL";
+  const initialCity = searchParams.get("city") || "Hanoi";
+  const initialNearby = searchParams.get("nearby") === "1";
 
-  const [city, setCity] = useState<"Hanoi" | "HCMC" | "ALL">("Hanoi");
-  const [sourceFilter, setSourceFilter] = useState<string>(initialSource);
+  const { user, favoriteIds, toggleFavorite: authToggleFavorite, requireAuth } =
+    useAuth();
+
+  const [city, setCity] = useState<string>(
+    CITY_CENTERS[initialCity] ? initialCity : "Hanoi"
+  );
   const [vehicleFilter, setVehicleFilter] = useState<string>(initialVehicle);
+  const [facilityFilter, setFacilityFilter] = useState<string>("ALL");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [query, setQuery] = useState(initialQ);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQ);
   const [viewportBounds, setViewportBounds] = useState<{
@@ -76,6 +109,15 @@ function StationsContent() {
     minLng: number;
     maxLng: number;
   } | null>(null);
+
+  // Nearby mode
+  const [userLocation, setUserLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number>(5);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const [locating, setLocating] = useState(false);
 
   const [stations, setStations] = useState<Station[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(40);
@@ -88,34 +130,75 @@ function StationsContent() {
   const [reports, setReports] = useState<StatusReport[]>([]);
   const [reportNote, setReportNote] = useState("");
   const [loading, setLoading] = useState(true);
-  const [syncingOsm, setSyncingOsm] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
+  const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const debouncedQueryRef = useRef(debouncedQuery);
+  const userLocationRef = useRef(userLocation);
   useEffect(() => {
-    Promise.resolve().then(() => {
-      try {
-        const raw = localStorage.getItem("chargehub_favorites");
-        if (raw) setFavoriteIds(JSON.parse(raw));
-      } catch {
-        // ignore
-      }
-    });
+    debouncedQueryRef.current = debouncedQuery;
+    userLocationRef.current = userLocation;
+  }, [debouncedQuery, userLocation]);
+
+  const showNotice = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3200);
   }, []);
 
+  const requestNearbyLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setNearbyError(
+        "Trình duyệt không hỗ trợ định vị. Hãy chọn Tỉnh/Thành hoặc nhập địa chỉ ở ô tìm kiếm."
+      );
+      return;
+    }
+    setLocating(true);
+    setNearbyError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        setUserLocation(loc);
+        setQuery("");
+        setDebouncedQuery("");
+        setSearchFly({ center: [loc.lat, loc.lng], zoom: 13 });
+        setLocating(false);
+      },
+      () => {
+        setNearbyError(
+          "Chưa cấp quyền vị trí. Bạn có thể chọn Tỉnh/Thành hoặc nhập tên đường ở trên để tìm trạm."
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (initialNearby) {
+      const t = setTimeout(() => requestNearbyLocation(), 100);
+      return () => clearTimeout(t);
+    }
+  }, [initialNearby, requestNearbyLocation]);
+
   const toggleFavorite = (id: number) => {
-    setFavoriteIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id];
-      localStorage.setItem("chargehub_favorites", JSON.stringify(next));
-      return next;
+    void authToggleFavorite(id).then((saved) => {
+      if (saved === true) showNotice("Đã lưu trạm vào tài khoản");
+      else if (saved === false) showNotice("Đã bỏ lưu trạm");
     });
   };
 
-  const showNotice = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3200);
+  const handleShareStation = async (st: Station) => {
+    const shareUrl = `${window.location.origin}/stations?q=${encodeURIComponent(st.name)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showNotice("Đã sao chép liên kết trạm sạc");
+    } catch {
+      showNotice(`Tọa độ trạm: ${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}`);
+    }
   };
 
   useEffect(() => {
@@ -137,33 +220,61 @@ function StationsContent() {
   const fetchStations = useCallback(async () => {
     setLoading(true);
     try {
+      const effectiveOperator =
+        facilityFilter === "BATTERY_SWAP" ? "ALL" : "VGREEN";
       let data: Station[];
-      if (debouncedQuery) {
+      if (userLocation && !debouncedQuery) {
+        data = await api.listNearbyStations({
+          lat: userLocation.lat,
+          lng: userLocation.lng,
+          radius: radiusKm,
+          operator: effectiveOperator,
+          vehicleSupport: vehicleFilter,
+          limit: 120,
+        });
+      } else if (debouncedQuery) {
         data = await api.listStations({
           city: "ALL",
-          sourceType: sourceFilter,
           vehicleSupport: vehicleFilter,
           q: debouncedQuery,
         });
+        if (effectiveOperator === "VGREEN") {
+          data = data.filter(
+            (s) => s.sourceType === "VGREEN" || isBatterySwapStation(s)
+          );
+        }
         if (data.length > 0) {
-          setSearchFly({ center: [data[0].lat, data[0].lng], zoom: 12 });
+          const nextLat = data[0].lat;
+          const nextLng = data[0].lng;
+          setSearchFly((prev) =>
+            prev &&
+            Math.abs(prev.center[0] - nextLat) < 0.0001 &&
+            Math.abs(prev.center[1] - nextLng) < 0.0001 &&
+            prev.zoom === 12
+              ? prev
+              : { center: [nextLat, nextLng], zoom: 12 }
+          );
         } else {
           setSearchFly(null);
         }
-      } else if (viewportBounds) {
+      } else if (viewportBounds && facilityFilter !== "BATTERY_SWAP") {
         data = await api.listStationsViewport({
           ...viewportBounds,
-          sourceType: sourceFilter,
+          operator: effectiveOperator,
           vehicleSupport: vehicleFilter,
           limit: 450,
         });
         setSearchFly(null);
       } else {
         data = await api.listStations({
-          city,
-          sourceType: sourceFilter,
+          city: city === "ALL" ? "ALL" : city,
           vehicleSupport: vehicleFilter,
         });
+        if (effectiveOperator === "VGREEN") {
+          data = data.filter(
+            (s) => s.sourceType === "VGREEN" || isBatterySwapStation(s)
+          );
+        }
         setSearchFly(null);
       }
       setStations(data);
@@ -178,7 +289,16 @@ function StationsContent() {
     } finally {
       setLoading(false);
     }
-  }, [city, sourceFilter, vehicleFilter, debouncedQuery, viewportBounds]);
+  }, [
+    city,
+    facilityFilter,
+    vehicleFilter,
+    debouncedQuery,
+    viewportBounds,
+    userLocation,
+    radiusKm,
+    showNotice,
+  ]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -211,12 +331,17 @@ function StationsContent() {
       .catch(() => setReports([]));
   }, [selectedId, selectedIsOsm]);
 
+  const effectiveFavorites = Boolean(user) && onlyFavorites;
+
   const displayedStations = useMemo(
     () =>
-      onlyFavorites
-        ? stations.filter((s) => favoriteIds.includes(s.id))
-        : stations,
-    [stations, onlyFavorites, favoriteIds]
+      stations.filter((s) => {
+        if (effectiveFavorites && !favoriteIds.includes(s.id)) return false;
+        if (facilityFilter === "BATTERY_SWAP") return isBatterySwapStation(s);
+        if (facilityFilter === "CHARGING") return !isBatterySwapStation(s);
+        return true;
+      }),
+    [stations, effectiveFavorites, favoriteIds, facilityFilter]
   );
 
   const visibleStations = useMemo(
@@ -224,68 +349,83 @@ function StationsContent() {
     [displayedStations, visibleLimit]
   );
 
-  const handleReportStatus = async (status: CrowdStatus) => {
-    if (!selected) return;
-    try {
-      await api.submitReport(selected.id, {
-        status,
-        note: reportNote.trim() || undefined,
+  const handleMarkerSelect = (st: Station) => {
+    setSelected(st);
+    setMobileTab("list");
+    setTimeout(() => {
+      cardRefs.current[st.id]?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
       });
-      setReportNote("");
-      showNotice("Đã cập nhật trạng thái trạm cho cộng đồng");
-      await fetchStations();
-      const refreshed = await api.getStation(selected.id);
-      setSelected(refreshed);
-      const r = await api.getReports(refreshed.id);
-      setReports(r);
-    } catch (err) {
-      showNotice(err instanceof Error ? err.message : "Gửi báo cáo thất bại");
-    }
+    }, 50);
   };
 
-  const handleSyncOsm = async () => {
-    setSyncingOsm(true);
-    try {
-      const res = await api.syncOsm();
-      showNotice(`Đã đồng bộ thêm ${res.added} trạm mới từ OpenStreetMap`);
-      await fetchStations();
-    } catch (err) {
-      showNotice(err instanceof Error ? err.message : "Đồng bộ OSM thất bại");
-    } finally {
-      setSyncingOsm(false);
-    }
+  const handleReportStatus = (status: CrowdStatus) => {
+    if (!selected) return;
+    const targetStationId = selected.id;
+    requireAuth(async () => {
+      try {
+        await api.submitReport(targetStationId, {
+          status,
+          note: reportNote.trim() || undefined,
+        });
+        setReportNote("");
+        showNotice("Đã cập nhật trạng thái trạm cho cộng đồng");
+        await fetchStations();
+        const refreshed = await api.getStation(targetStationId);
+        setSelected(refreshed);
+        const r = await api.getReports(refreshed.id);
+        setReports(r);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : "Gửi báo cáo thất bại");
+      }
+    });
   };
 
-  const mapCenter = useMemo(
-    () => (searchFly ? searchFly.center : CITY_CENTERS[city]),
-    [searchFly, city]
-  );
-  const mapZoom = searchFly ? searchFly.zoom : city === "ALL" ? 6 : 13;
+  const mapCenter = useMemo(() => {
+    if (searchFly) return searchFly.center;
+    if (userLocation) return [userLocation.lat, userLocation.lng] as [number, number];
+    return CITY_CENTERS[city] || CITY_CENTERS.Hanoi;
+  }, [searchFly, userLocation, city]);
+
+  const mapZoom = searchFly
+    ? searchFly.zoom
+    : userLocation
+      ? radiusKm <= 1
+        ? 15
+        : radiusKm <= 3
+          ? 14
+          : radiusKm <= 5
+            ? 13
+            : 12
+      : city === "ALL"
+        ? 6
+        : 12;
 
   return (
-    <main className="relative flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden pb-12 md:pb-0 lg:flex-row">
+    <main className="relative flex h-[calc(100vh-4rem)] flex-col overflow-hidden pb-12 md:pb-0 lg:flex-row">
       {toast && (
         <div
           role="status"
-          className="fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg md:bottom-5"
+          className="fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 dark:bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-lg md:bottom-5"
         >
           {toast}
         </div>
       )}
 
       {/* Mobile Map/List Toggle Bar */}
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2 lg:hidden">
-        <span className="text-xs font-semibold text-slate-600 tabular-nums">
-          {displayedStations.length} điểm trong vùng xem
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 py-2 lg:hidden">
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+          {displayedStations.length} điểm {userLocation ? `trong ${radiusKm} km` : "trong vùng xem"}
         </span>
-        <div className="flex rounded-lg bg-slate-100 p-0.5">
+        <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 p-0.5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setMobileTab("map")}
-            className={`flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold ${
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 ${
               mobileTab === "map"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600"
+                ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400"
             }`}
           >
             <MapIcon className="h-3.5 w-3.5" />
@@ -294,10 +434,10 @@ function StationsContent() {
           <button
             type="button"
             onClick={() => setMobileTab("list")}
-            className={`flex items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold ${
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 ${
               mobileTab === "list"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600"
+                ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400"
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -306,17 +446,14 @@ function StationsContent() {
         </div>
       </div>
 
-      {/* Left / Bottom List & Station Detail Panel */}
+      {/* Left Sidebar: Compact Filters + Station Cards */}
       <section
-        className={`order-2 flex w-full flex-col border-t border-slate-200 bg-white lg:order-1 lg:flex lg:h-full lg:w-[430px] lg:border-r lg:border-t-0 ${
-          mobileTab === "list"
-            ? "flex-1 min-h-0"
-            : selected
-              ? "h-[50vh]"
-              : "hidden"
+        className={`order-2 flex w-full flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 lg:order-1 lg:w-[440px] lg:min-w-[440px] lg:max-w-[440px] lg:shrink-0 lg:h-full ${
+          mobileTab === "list" ? "flex-1" : selected ? "h-[45vh]" : "hidden lg:flex"
         }`}
       >
-        <div className="border-b border-slate-200 p-3 space-y-2.5">
+        <div className="border-b border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+          {/* Search + Nearby + Report */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -325,125 +462,173 @@ function StationsContent() {
                 name="stationSearch"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm tỉnh, đường, trạm V-Green..."
-                aria-label="Tìm kiếm trạm sạc"
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-8 text-sm text-slate-900 outline-none focus:border-emerald-600 focus:bg-white"
+                placeholder="Tìm tên đường, quận, hãng sạc..."
+                aria-label="Tìm trạm sạc"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-2 pl-9 pr-7 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-950"
               />
               {query && (
                 <button
                   type="button"
+                  aria-label="Xóa từ khóa"
                   onClick={() => setQuery("")}
-                  aria-label="Xóa tìm kiếm"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
+
             <button
               type="button"
-              onClick={() => setShowAddModal(true)}
-              aria-label="Báo trạm mới"
-              className="flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              onClick={requestNearbyLocation}
+              disabled={locating}
+              className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold shrink-0 transition-colors ${
+                userLocation
+                  ? "bg-emerald-600 text-white"
+                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
+              }`}
             >
-              <Plus className="h-4 w-4" />
+              <LocateFixed className="h-3.5 w-3.5" />
+              <span>{locating ? "Đang tìm..." : "Gần tôi"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => requireAuth(() => setShowAddModal(true))}
+              className="inline-flex items-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
               <span>Báo trạm</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(["Hanoi", "HCMC", "ALL"] as const).map((c) => (
-              <button
-                type="button"
-                key={c}
-                onClick={() => {
-                  setCity(c);
+          {/* Polished Filter Row (VinFast Focus + Favorites when logged in) */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="relative flex items-center">
+              <MapPin className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <select
+                value={city}
+                aria-label="Chọn tỉnh thành"
+                onChange={(e) => {
+                  setCity(e.target.value);
+                  setUserLocation(null);
+                  setNearbyError(null);
                   setQuery("");
-                  setSelected(null);
+                  setDebouncedQuery("");
+                  setViewportBounds(null);
                 }}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  city === c
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                }`}
+                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
-                {c === "Hanoi"
-                  ? "Hà Nội"
-                  : c === "HCMC"
-                    ? "TP.HCM"
-                    : "Toàn quốc"}
-              </button>
-            ))}
+                {CITY_OPTIONS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+            </div>
 
-            <span className="mx-1 h-4 w-px bg-slate-200" />
+            <div className="relative flex items-center">
+              <Car className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <select
+                value={vehicleFilter}
+                aria-label="Lọc theo loại xe"
+                onChange={(e) => setVehicleFilter(e.target.value)}
+                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+              >
+                <option value="ALL">Mọi loại xe</option>
+                <option value="CAR">Ô tô điện</option>
+                <option value="SCOOTER">Xe máy điện</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+            </div>
 
-            {[
-              { id: "ALL", label: "Tất cả" },
-              { id: "CHARGEHUB", label: "ChargeHub QR" },
-              { id: "VGREEN", label: "V-Green" },
-            ].map((f) => (
+            <div className="relative flex items-center">
+              <BatteryCharging className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
+              <select
+                value={facilityFilter}
+                aria-label="Lọc trạm sạc hoặc tủ đổi pin"
+                onChange={(e) => setFacilityFilter(e.target.value)}
+                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+              >
+                <option value="ALL">Sạc &amp; Đổi pin</option>
+                <option value="CHARGING">Trạm sạc</option>
+                <option value="BATTERY_SWAP">Tủ đổi pin</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+            </div>
+
+            {user && (
               <button
                 type="button"
-                key={f.id}
-                onClick={() => setSourceFilter(f.id)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  sourceFilter === f.id
-                    ? "bg-emerald-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                onClick={() => setOnlyFavorites((v) => !v)}
+                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-3 font-semibold transition-colors ${
+                  effectiveFavorites
+                    ? "border-rose-600 bg-rose-600 text-white shadow-xs"
+                    : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-rose-400"
                 }`}
               >
-                {f.label}
+                <Heart className={`h-3.5 w-3.5 ${effectiveFavorites ? "fill-current" : ""}`} />
+                <span>Đã lưu</span>
               </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={handleSyncOsm}
-              disabled={syncingOsm}
-              aria-label="Đồng bộ trạm từ OpenStreetMap"
-              className="ml-auto flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${syncingOsm ? "animate-spin" : ""}`}
-              />
-              <span>OSM</span>
-            </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: "ALL", label: "Tất cả xe" },
-              { id: "SCOOTER", label: "Xe máy điện" },
-              { id: "CAR", label: "Ô tô điện" },
-            ].map((v) => (
+          {/* Nearby Radius Controls */}
+          {userLocation && (
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-xs">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="font-semibold text-emerald-900 dark:text-emerald-200">
+                  Bán kính:
+                </span>
+                {RADIUS_OPTIONS.map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    onClick={() => setRadiusKm(km)}
+                    className={`px-2 py-0.5 rounded-md font-bold ${
+                      radiusKm === km
+                        ? "bg-emerald-600 text-white"
+                        : "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300"
+                    }`}
+                  >
+                    {km} km
+                  </button>
+                ))}
+                <span className="text-emerald-800 dark:text-emerald-300 font-semibold ml-1 tabular-nums">
+                  ({displayedStations.length} trạm)
+                </span>
+              </div>
               <button
                 type="button"
-                key={v.id}
-                onClick={() => setVehicleFilter(v.id)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  vehicleFilter === v.id
-                    ? "bg-slate-800 text-white"
-                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                }`}
+                onClick={() => {
+                  setUserLocation(null);
+                  setSearchFly(null);
+                }}
+                className="text-emerald-700 dark:text-emerald-300 font-semibold hover:underline shrink-0"
               >
-                {v.label}
+                Thoát
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setOnlyFavorites((v) => !v)}
-              className={`ml-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold ${
-                onlyFavorites
-                  ? "bg-rose-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              <Heart className="h-3 w-3" />
-              <span>Đã lưu ({favoriteIds.length})</span>
-            </button>
-          </div>
+            </div>
+          )}
+
+          {/* Friendly Geolocation Error */}
+          {nearbyError && (
+            <div className="flex items-start gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+              <span className="flex-1">{nearbyError}</span>
+              <button
+                type="button"
+                onClick={() => setNearbyError(null)}
+                aria-label="Đóng thông báo"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
+        {/* Station List or Selected Detail */}
         <div className="flex-1 overflow-y-auto">
           {selected ? (
             <StationDetailPanel
@@ -455,28 +640,29 @@ function StationsContent() {
               onReportNoteChange={setReportNote}
               onReportStatus={handleReportStatus}
               onToggleFavorite={toggleFavorite}
+              onShare={handleShareStation}
               onClose={() => setSelected(null)}
             />
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
                 <div className="p-6 text-center text-sm text-slate-500">
                   Đang tải dữ liệu trạm sạc...
                 </div>
               ) : displayedStations.length === 0 ? (
                 <div className="p-6 text-center space-y-2">
-                  <div className="text-sm font-medium text-slate-700">
-                    Không có trạm sạc phù hợp bộ lọc trong vùng xem này.
+                  <div className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Không có trạm sạc phù hợp bộ lọc {userLocation ? `trong bán kính ${radiusKm} km` : "trong vùng xem này"}.
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      setSourceFilter("ALL");
+                      setFacilityFilter("ALL");
                       setVehicleFilter("ALL");
                       setOnlyFavorites(false);
                       setQuery("");
                     }}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     Xóa bộ lọc
                   </button>
@@ -484,61 +670,114 @@ function StationsContent() {
               ) : (
                 <>
                   {visibleStations.map((st) => {
+                    const op = operatorBadge(st);
+                    const fac = facilityBadge(st);
                     const badge = statusBadge(st.crowdStatus);
-                    const src = sourceLabel(st.sourceType);
+                    const qr = hasQrPayment(st);
+                    const isFav = favoriteIds.includes(st.id);
+
                     return (
-                      <button
-                        type="button"
+                      <div
                         key={st.id}
+                        ref={(el) => {
+                          cardRefs.current[st.id] = el;
+                        }}
                         onClick={() => setSelected(st)}
-                        className="flex w-full items-start justify-between gap-3 p-3.5 text-left hover:bg-slate-50"
+                        className="cursor-pointer p-3.5 hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${src.cls}`}
-                            >
-                              {src.text}
+                        {/* Line 1: Meaningful Title + Operator Badge + Facility Badge + QR Badge */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="text-sm font-bold text-slate-900 dark:text-slate-50 truncate">
+                              {formatStationTitle(st)}
                             </span>
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.cls}`}
-                            >
+                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${op.cls}`}>
+                              {op.text}
+                            </span>
+                            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${fac.cls}`}>
+                              {fac.label}
+                            </span>
+                            {qr && (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                                <QrCode className="h-2.5 w-2.5" />
+                                Thanh toán QR
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Line 2: Full Address (max 2 lines) */}
+                        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-snug">
+                          {formatStationAddress(st)}
+                        </p>
+
+                        {/* Line 3: Distance, Connectors/Power, Status, Price & Quick Actions */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                            {typeof st.distanceKm === "number" && (
+                              <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                Cách {st.distanceKm.toFixed(1)} km
+                              </span>
+                            )}
+                            <span>
+                              {st.connectorTypes || (st.vehicleSupport === "SCOOTER" ? "220V" : "CCS2")}
+                              {st.maxPowerKw ? ` · ${st.maxPowerKw}kW` : ""}
+                            </span>
+                            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${badge.cls}`}>
                               {badge.label}
                             </span>
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                              {formatVnd(st.pricePerKwhVnd)}/kWh
+                              {st.priceEstimated !== false ? " (Ước tính)" : ""}
+                            </span>
                           </div>
-                          <div className="text-sm font-semibold text-slate-900">
-                            {st.name}
-                          </div>
-                          <div className="text-xs text-slate-500 line-clamp-1">
-                            {st.address}
-                          </div>
-                          <div className="text-[11px] font-medium text-slate-500">
-                            {vehicleLabel(st.vehicleSupport)}
+
+                          <div
+                            className="flex items-center gap-1.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label="Chỉ đường"
+                              className="inline-flex items-center gap-0.5 rounded px-1.5 py-1 font-semibold text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800"
+                            >
+                              <Navigation className="h-3 w-3" />
+                              <span>Đi</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => toggleFavorite(st.id)}
+                              aria-label="Lưu trạm"
+                              className={`rounded p-1 ${
+                                isFav ? "text-rose-600" : "text-slate-400 hover:text-slate-700"
+                              }`}
+                            >
+                              <Heart className={`h-3.5 w-3.5 ${isFav ? "fill-current" : ""}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleShareStation(st)}
+                              aria-label="Chia sẻ"
+                              className="rounded p-1 text-slate-400 hover:text-slate-700"
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-bold text-slate-900 tabular-nums">
-                            {formatVnd(st.pricePerKwhVnd)}/kWh
-                          </div>
-                          {st.ports.length > 0 && (
-                            <div className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium text-emerald-700">
-                              <Zap className="h-3 w-3" />
-                              <span>{st.ports.length} ổ QR</span>
-                            </div>
-                          )}
-                        </div>
-                      </button>
+                      </div>
                     );
                   })}
+
                   {displayedStations.length > visibleLimit && (
                     <div className="p-3 text-center">
                       <button
                         type="button"
                         onClick={() => setVisibleLimit((n) => n + 40)}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100"
                       >
-                        Xem thêm ({displayedStations.length - visibleLimit} điểm
-                        còn lại)
+                        Xem thêm ({displayedStations.length - visibleLimit} điểm còn lại)
                       </button>
                     </div>
                   )}
@@ -551,7 +790,7 @@ function StationsContent() {
 
       {/* Map Canvas */}
       <section
-        className={`order-1 flex-1 lg:order-2 lg:block lg:h-full ${
+        className={`order-1 min-w-0 flex-1 lg:order-2 lg:block lg:h-full ${
           mobileTab === "map" ? (selected ? "h-[40vh]" : "block h-full") : "hidden"
         }`}
       >
@@ -560,8 +799,13 @@ function StationsContent() {
           selectedStation={selected}
           cityCenter={mapCenter}
           cityZoom={mapZoom}
-          onSelect={(st) => setSelected(st)}
-          onBoundsChange={(b) => setViewportBounds(b)}
+          userLocation={userLocation}
+          radiusKm={radiusKm}
+          onSelect={handleMarkerSelect}
+          onBoundsChange={(b) => {
+            if (debouncedQueryRef.current || userLocationRef.current) return;
+            setViewportBounds(b);
+          }}
         />
       </section>
 

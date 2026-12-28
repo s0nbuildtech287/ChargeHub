@@ -1,0 +1,27 @@
+{
+  "name": "ChargeHub — Hệ sinh thái Xe điện Việt Nam",
+  "short_name": "ChargeHub",
+  "description": "Tra cứu trạm sạc xe điện toàn quốc, khám phá xe điện và tính toán chi phí sử dụng.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,20 +1,46 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-:root {
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
   --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --border-subtle: #e2e8f0;
   --brand-emerald: #059669;
+  --brand-teal: #0d9488;
   --public-sky: #0284c7;
+  --radius-card: 1rem;
+  --radius-pill: 9999px;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --space-unit: 4px;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #090d16;
+  --bg-surface: #0f172a;
+  --bg-elevated: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --border-subtle: #1e293b;
+  --brand-emerald: #10b981;
+  --brand-teal: #14b8a6;
+  --public-sky: #38bdf8;
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .tabular-nums {
@@ -37,4 +63,69 @@ body {
   font-weight: 700;
   font-size: 12px;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+}
+
+/* Custom sleek scrollbars (Light & Dark) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.dark * {
+  scrollbar-color: #334155 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Dark mode Leaflet map tiles & controls */
+.dark .leaflet-container {
+  background: #0f172a;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(85%);
+}
+
+.dark .leaflet-control-zoom a {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+.dark .leaflet-control-zoom a:hover {
+  background-color: #1e293b;
+  color: #ffffff;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.8);
+  color: #94a3b8;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #38bdf8;
 }

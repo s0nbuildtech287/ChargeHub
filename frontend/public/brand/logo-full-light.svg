@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <defs>
+    <linearGradient id="ch-grad-light" x1="4" y1="2" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 4C14.059 4 6 12.059 6 22c0 11.4 14.7 22.65 17.025 24.375a1.65 1.65 0 0 0 1.95 0C27.3 44.65 42 33.4 42 22 42 12.059 33.941 4 24 4Z" fill="url(#ch-grad-light)"/>
+  <rect x="18.75" y="11.5" width="2.7" height="4.9" rx="1.35" fill="#ECFDF5"/>
+  <rect x="26.55" y="11.5" width="2.7" height="4.9" rx="1.35" fill="#ECFDF5"/>
+  <path d="M25.65 17.125L16.875 26.875h6.9l-1.725 8.625L31.125 25.375h-6.9l1.425-8.25Z" fill="#FFFFFF"/>
+  <text x="54" y="31" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="800" letter-spacing="-0.6" fill="#0F172A">Charge<tspan fill="#059669">Hub</tspan></text>
+</svg>

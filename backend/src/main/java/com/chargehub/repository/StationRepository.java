@@ -20,4 +20,6 @@ public interface StationRepository extends JpaRepository<Station, Long> {
             @Param("minLng") double minLng,
             @Param("maxLng") double maxLng
     );
+
+    List<Station> findTop10ByAddressResolvedFalseOrAddressResolvedIsNullOrderByIdAsc();
 }

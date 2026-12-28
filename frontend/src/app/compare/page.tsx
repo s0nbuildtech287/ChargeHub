@@ -3,8 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ExternalLink, GitCompareArrows, Plus, X } from "lucide-react";
+import { ArrowLeft, Bookmark, ExternalLink, GitCompareArrows, Plus, X } from "lucide-react";
 import { api, EvModel, formatTrieu } from "@/lib/api";
+import { useAuth } from "@/components/AuthProvider";
 
 const PRESETS = [
   { label: "VF 5 vs BYD Dolphin", slugs: ["vf-5", "byd-dolphin"] },
@@ -15,6 +16,8 @@ const PRESETS = [
 function CompareContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { requireAuth } = useAuth();
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const initialSlugs = (searchParams.get("slugs") || "vf-5,byd-dolphin")
     .split(",")
@@ -76,8 +79,8 @@ function CompareContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 md:pb-12">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+    <div className="min-h-screen bg-[var(--bg-canvas)] pb-24 md:pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <Link
@@ -93,16 +96,34 @@ function CompareContent() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {PRESETS.map((p) => (
               <button
                 key={p.label}
                 onClick={() => updateSlugs(p.slugs)}
-                className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+                className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
               >
                 {p.label}
               </button>
             ))}
+            {selectedSlugs.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  requireAuth(async () => {
+                    await api.updateMyProfile({
+                      savedCompareSlugs: selectedSlugs.join(","),
+                    });
+                    setSavedNotice("Đã lưu danh sách so sánh vào tài khoản");
+                    setTimeout(() => setSavedNotice(null), 3000);
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+              >
+                <Bookmark className="w-3.5 h-3.5" />
+                <span>{savedNotice || "Lưu so sánh"}</span>
+              </button>
+            )}
           </div>
         </div>
 

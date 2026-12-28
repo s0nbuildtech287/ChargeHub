@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { LocateFixed, X } from "lucide-react";
-import { api, Station, VehicleSupport } from "@/lib/api";
+import { api, FacilityType, Station, VehicleSupport } from "@/lib/api";
 
 const CITY_CENTERS: Record<"Hanoi" | "HCMC", [number, number]> = {
   Hanoi: [21.0285, 105.8542],
@@ -25,6 +25,8 @@ export function ReportStationModal({
   const [city, setCity] = useState<"Hanoi" | "HCMC">("Hanoi");
   const [vehicleSupport, setVehicleSupport] =
     useState<VehicleSupport>("SCOOTER");
+  const [facilityType, setFacilityType] =
+    useState<FacilityType>("CHARGING");
   const [lat, setLat] = useState("21.0285");
   const [lng, setLng] = useState("105.8048");
   const [amenities, setAmenities] = useState("");
@@ -51,6 +53,14 @@ export function ReportStationModal({
     const center = CITY_CENTERS[city];
     setSubmitting(true);
     try {
+      const baseAmenities = amenities.trim();
+      const finalAmenities =
+        facilityType === "BATTERY_SWAP"
+          ? baseAmenities
+            ? `${baseAmenities} · Tủ đổi pin`
+            : "Tủ đổi pin xe điện"
+          : baseAmenities || "Trạm do người dùng đóng góp";
+
       const created = await api.createStation({
         name: name.trim(),
         address: address.trim(),
@@ -59,7 +69,8 @@ export function ReportStationModal({
         lng: parseFloat(lng) || center[1],
         sourceType: "COMMUNITY",
         vehicleSupport,
-        amenities: amenities.trim() || "Trạm do người dùng đóng góp",
+        facilityType,
+        amenities: finalAmenities,
       });
       onCreated(created);
     } catch (err) {
@@ -172,6 +183,36 @@ export function ReportStationModal({
               <option value="CAR">Ô tô điện</option>
               <option value="BOTH">Cả hai</option>
             </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">
+            Loại điểm
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setFacilityType("CHARGING")}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                facilityType === "CHARGING"
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                  : "border-slate-200 text-slate-600"
+              }`}
+            >
+              ⚡ Trạm sạc
+            </button>
+            <button
+              type="button"
+              onClick={() => setFacilityType("BATTERY_SWAP")}
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                facilityType === "BATTERY_SWAP"
+                  ? "border-violet-600 bg-violet-50 text-violet-800"
+                  : "border-slate-200 text-slate-600"
+              }`}
+            >
+              🔋 Tủ đổi pin
+            </button>
           </div>
         </div>
 

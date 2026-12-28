@@ -93,8 +93,8 @@ function VehicleDetailContent() {
     .filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 md:pb-12">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+    <div className="min-h-screen bg-[var(--bg-canvas)] pb-24 md:pb-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         <Link
           href="/vehicles"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900"

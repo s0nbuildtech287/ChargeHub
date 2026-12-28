@@ -20,6 +20,8 @@ public class StatusReport {
 
     private String note;
     private String reporterPhone;
+    private Long userId;
+    private String userName;
     private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -32,6 +34,10 @@ public class StatusReport {
     public void setNote(String note) { this.note = note; }
     public String getReporterPhone() { return reporterPhone; }
     public void setReporterPhone(String reporterPhone) { this.reporterPhone = reporterPhone; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }
