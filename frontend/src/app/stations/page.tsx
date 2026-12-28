@@ -17,7 +17,6 @@ import {
   AlertCircle,
   ChevronDown,
   BatteryCharging,
-  Car,
   MapPin,
 } from "lucide-react";
 import { ReportStationModal } from "@/components/stations/ReportStationModal";
@@ -98,8 +97,25 @@ function StationsContent() {
   const [city, setCity] = useState<string>(
     CITY_CENTERS[initialCity] ? initialCity : "Hanoi"
   );
-  const [vehicleFilter, setVehicleFilter] = useState<string>(initialVehicle);
-  const [facilityFilter, setFacilityFilter] = useState<string>("ALL");
+  const [serviceFilter, setServiceFilter] = useState<string>(
+    initialVehicle === "CAR"
+      ? "CHARGING_CAR"
+      : initialVehicle === "SCOOTER"
+        ? "CHARGING_SCOOTER"
+        : "ALL"
+  );
+  const vehicleFilter =
+    serviceFilter === "CHARGING_CAR"
+      ? "CAR"
+      : serviceFilter === "CHARGING_SCOOTER"
+        ? "SCOOTER"
+        : "ALL";
+  const facilityFilter =
+    serviceFilter === "BATTERY_SWAP"
+      ? "BATTERY_SWAP"
+      : serviceFilter.startsWith("CHARGING")
+        ? "CHARGING"
+        : "ALL";
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState(initialQ);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQ);
@@ -529,31 +545,18 @@ function StationsContent() {
             </div>
 
             <div className="relative flex items-center">
-              <Car className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <BatteryCharging className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
-                value={vehicleFilter}
-                aria-label="Lọc theo loại xe"
-                onChange={(e) => setVehicleFilter(e.target.value)}
+                value={serviceFilter}
+                aria-label="Chọn loại trạm sạc hoặc tủ đổi pin"
+                onChange={(e) => setServiceFilter(e.target.value)}
                 className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
-                <option value="ALL">Mọi loại xe</option>
-                <option value="CAR">Ô tô điện</option>
-                <option value="SCOOTER">Xe máy điện</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
-            </div>
-
-            <div className="relative flex items-center">
-              <BatteryCharging className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
-              <select
-                value={facilityFilter}
-                aria-label="Lọc trạm sạc hoặc tủ đổi pin"
-                onChange={(e) => setFacilityFilter(e.target.value)}
-                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
-              >
-                <option value="ALL">Sạc &amp; Đổi pin</option>
-                <option value="CHARGING">Trạm sạc</option>
-                <option value="BATTERY_SWAP">Tủ đổi pin</option>
+                <option value="ALL">Tất cả (Sạc &amp; Đổi pin)</option>
+                <option value="CHARGING_CAR">Trạm sạc · Ô tô điện</option>
+                <option value="CHARGING_SCOOTER">Trạm sạc · Xe máy điện</option>
+                <option value="CHARGING_ALL">Trạm sạc · Tất cả xe</option>
+                <option value="BATTERY_SWAP">Tủ đổi pin (Xe máy điện)</option>
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
             </div>
@@ -657,8 +660,7 @@ function StationsContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setFacilityFilter("ALL");
-                      setVehicleFilter("ALL");
+                      setServiceFilter("ALL");
                       setOnlyFavorites(false);
                       setQuery("");
                     }}
