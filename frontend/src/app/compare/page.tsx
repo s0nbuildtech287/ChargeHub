@@ -1,0 +1,292 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, ExternalLink, GitCompareArrows, Plus, X } from "lucide-react";
+import { api, EvModel, formatTrieu } from "@/lib/api";
+
+const PRESETS = [
+  { label: "VF 5 vs BYD Dolphin", slugs: ["vf-5", "byd-dolphin"] },
+  { label: "VF 6 vs BYD Atto 3", slugs: ["vf-6", "byd-atto-3"] },
+  { label: "Evo200 vs Quantum S1", slugs: ["evo200", "quantum-s1"] },
+];
+
+function CompareContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const initialSlugs = (searchParams.get("slugs") || "vf-5,byd-dolphin")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+
+  const [allModels, setAllModels] = useState<EvModel[]>([]);
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(initialSlugs);
+  const [compared, setCompared] = useState<EvModel[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.listVehicles().then(setAllModels).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (selectedSlugs.length === 0) {
+      setCompared([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    api
+      .compareVehicles(selectedSlugs)
+      .then(setCompared)
+      .catch(() => setCompared([]))
+      .finally(() => setLoading(false));
+  }, [selectedSlugs]);
+
+  const updateSlugs = (next: string[]) => {
+    const clean = Array.from(new Set(next.filter(Boolean))).slice(0, 3);
+    setSelectedSlugs(clean);
+    router.replace(
+      clean.length > 0 ? `/compare?slugs=${clean.join(",")}` : "/compare",
+      { scroll: false }
+    );
+  };
+
+  const handleSelectSlot = (index: number, newSlug: string) => {
+    const next = [...selectedSlugs];
+    if (!newSlug) {
+      next.splice(index, 1);
+    } else {
+      next[index] = newSlug;
+    }
+    updateSlugs(next);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24 md:pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <Link
+              href="/vehicles"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 mb-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Danh mục xe điện
+            </Link>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
+              <GitCompareArrows className="w-6 h-6 text-emerald-600" />
+              So sánh thông số xe điện
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map((p) => (
+              <button
+                key={p.label}
+                onClick={() => updateSlugs(p.slugs)}
+                className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Selector Slots */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[0, 1, 2].map((slot) => {
+            const currentSlug = selectedSlugs[slot] || "";
+            return (
+              <div
+                key={slot}
+                className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-2 shadow-xs"
+              >
+                <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
+                  {slot + 1}
+                </span>
+                <select
+                  value={currentSlug}
+                  onChange={(e) => handleSelectSlot(slot, e.target.value)}
+                  aria-label={`Chọn xe thứ ${slot + 1}`}
+                  className="flex-1 text-sm font-semibold text-slate-900 bg-transparent focus:outline-none"
+                >
+                  <option value="">+ Chọn mẫu xe...</option>
+                  {allModels.map((m) => (
+                    <option key={m.slug} value={m.slug}>
+                      {m.brand?.name} {m.name} (
+                      {m.vehicleType === "CAR" ? "Ô tô" : "Xe máy"})
+                    </option>
+                  ))}
+                </select>
+                {currentSlug && (
+                  <button
+                    onClick={() => handleSelectSlot(slot, "")}
+                    aria-label="Xóa xe khỏi so sánh"
+                    className="p-1 text-slate-400 hover:text-rose-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Comparison Table */}
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+            Đang tải dữ liệu so sánh...
+          </div>
+        ) : compared.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+            <Plus className="w-8 h-8 text-slate-300 mx-auto" />
+            <p className="text-sm font-medium text-slate-600">
+              Chọn ít nhất 1 mẫu xe ở trên để bắt đầu so sánh thông số.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/70">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-500 w-48">
+                    Tiêu chí
+                  </th>
+                  {compared.map((m) => (
+                    <th key={m.slug} className="p-4 align-top">
+                      <span className="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold mb-1">
+                        {m.brand?.name}
+                      </span>
+                      <Link
+                        href={`/vehicles/${m.slug}`}
+                        className="block text-lg font-extrabold text-slate-900 hover:text-emerald-600"
+                      >
+                        {m.name}
+                      </Link>
+                      <span className="text-xs font-normal text-slate-500">
+                        {m.segment} · {m.releaseYear}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {[
+                  {
+                    label: "Loại phương tiện",
+                    render: (m: EvModel) =>
+                      m.vehicleType === "CAR" ? "Ô tô điện" : "Xe máy điện",
+                  },
+                  {
+                    label: "Giá tham khảo (từ)",
+                    render: (m: EvModel) => {
+                      const minP = Math.min(
+                        ...(m.variants || []).map((v) => v.priceVnd)
+                      );
+                      return (
+                        <span className="font-bold text-emerald-700">
+                          {Number.isFinite(minP) ? formatTrieu(minP) : "—"}
+                        </span>
+                      );
+                    },
+                  },
+                  {
+                    label: "Dung lượng pin",
+                    render: (m: EvModel) =>
+                      m.variants
+                        ?.map((v) => `${v.batteryKwh} kWh (${v.name})`)
+                        .join(" / ") || "—",
+                  },
+                  {
+                    label: "Quãng đường công bố",
+                    render: (m: EvModel) =>
+                      m.variants?.map((v) => `${v.rangeKm} km`).join(" / ") ||
+                      "—",
+                  },
+                  {
+                    label: "Công suất động cơ",
+                    render: (m: EvModel) =>
+                      m.variants?.map((v) => `${v.motorKw} kW`).join(" / ") ||
+                      "—",
+                  },
+                  {
+                    label: "Thời gian sạc",
+                    render: (m: EvModel) =>
+                      m.variants?.[0]?.chargeTimeLabel || "—",
+                  },
+                  {
+                    label: "Công nghệ pin",
+                    render: (m: EvModel) => m.variants?.[0]?.batteryType || "—",
+                  },
+                  {
+                    label: "Cổng sạc",
+                    render: (m: EvModel) =>
+                      m.variants?.[0]?.connectorTypes || "—",
+                  },
+                  {
+                    label: "Hệ sinh thái trạm sạc",
+                    render: (m: EvModel) =>
+                      m.variants?.[0]?.compatibleNetwork || "—",
+                  },
+                  {
+                    label: "Nguồn & Ngày xác thực",
+                    render: (m: EvModel) => {
+                      const v = m.variants?.[0];
+                      if (!v) return "—";
+                      return (
+                        <div className="space-y-1">
+                          <div className="text-xs text-slate-500">
+                            {v.verifiedAt}
+                          </div>
+                          {v.sourceUrl && (
+                            <a
+                              href={v.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+                            >
+                              Trang công bố
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                      );
+                    },
+                  },
+                ].map((row) => (
+                  <tr key={row.label} className="hover:bg-slate-50/50">
+                    <td className="p-4 font-semibold text-slate-600 text-xs sm:text-sm">
+                      {row.label}
+                    </td>
+                    {compared.map((m) => (
+                      <td key={m.slug} className="p-4 text-slate-900 align-top">
+                        {row.render(m)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ComparePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+          Đang tải công cụ so sánh...
+        </div>
+      }
+    >
+      <CompareContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,25 @@
+# Dependencies & Build Outputs
+node_modules/
+frontend/.next/
+frontend/out/
+backend/target/
+*.tsbuildinfo
+
+# Local Databases & Runtime Data
+backend/data/*.mv.db
+backend/data/*.trace.db
+backend/data/*.lock.db
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Cloned Third-Party Skills (nested git repos)
+SKILLS/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
