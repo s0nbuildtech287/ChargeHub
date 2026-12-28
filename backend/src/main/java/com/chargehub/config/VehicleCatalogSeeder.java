@@ -36,6 +36,8 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         EvBrand mg = saveBrand("mg-motor", "MG Motor", "Anh / Trung Quốc");
         EvBrand kia = saveBrand("kia", "Kia", "Hàn Quốc");
         EvBrand yadea = saveBrand("yadea", "Yadea", "Trung Quốc");
+        EvBrand honda = saveBrand("honda", "Honda", "Nhật Bản");
+        EvBrand selex = saveBrand("selex", "Selex", "Việt Nam");
 
         // VinFast Cars
         saveModel("vf-3", "VinFast VF 3", vinfast, EvModel.VehicleType.CAR, "Mini SUV đô thị", 2025,
@@ -301,6 +303,97 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                 List.of(variant("Volt Guard P", 25_990_000L, 2.1, 100, 2.0,
                         "6–7 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
                         "https://www.yadeavietnam.vn/")));
+
+        // VinFast Evo Grand & New 2025-2026 E-Scooters
+        saveModel("vinfast-evo-grand", "VinFast Evo Grand / Lite / Max", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện pin kép", 2026,
+                "Dòng xe máy điện pin LFP cốp rộng 35 lít, hỗ trợ lắp 2 pin cho tầm hoạt động tới 262 km.",
+                "Pin kép LFP | Quãng đường tới 262 km | Cốp 35 lít & chống nước IP67",
+                List.of(
+                        variant("Evo Grand Lite (48 km/h)", 14_500_000L, 1.2, 70, 1.8,
+                                "~4–6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                                "https://vinfastauto.com/vn_vi/xe-may-dien"),
+                        variant("Evo Grand (1 pin 2.4 kWh)", 21_000_000L, 2.4, 134, 2.25,
+                                "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                                "https://vinfastauto.com/vn_vi/xe-may-dien"),
+                        variant("Evo Grand Max / Limited (2 pin)", 24_900_000L, 4.8, 262, 2.25,
+                                "~6–8 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                                "https://vinfastauto.com/vn_vi/xe-may-dien")
+                ));
+
+        saveModel("vinfast-motio", "VinFast Motio", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện học sinh", 2025,
+                "Xe máy điện nhỏ gọn không cần bằng lái, thiết kế trẻ trung cho học sinh, sinh viên.",
+                "Không cần bằng lái (49 km/h) | Quãng đường ~82 km | Cốp 22 lít",
+                List.of(variant("Motio (Kèm ắc quy)", 12_000_000L, 1.26, 82, 1.5,
+                        "8–10 giờ (220V)", "220V Dân dụng", "Ắc quy chì", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        saveModel("vinfast-flazz", "VinFast Flazz", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2026,
+                "Xe máy điện nhẹ chỉ 72 kg dùng pin LFP hỗ trợ mở rộng 2 pin.",
+                "Trọng lượng nhẹ 72 kg | Tầm chạy 70–135 km | Pin LFP 1.2 kWh",
+                List.of(variant("Flazz (1 pin LFP)", 14_900_000L, 1.2, 70, 1.1,
+                        "~5 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        saveModel("vinfast-feliz-neo", "VinFast Feliz Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+                "Phiên bản nâng cấp dòng Feliz với pin LFP 2.0 kWh chống nước IP67.",
+                "Tốc độ 60 km/h | Quãng đường ~114 km | Cốp 21 lít",
+                List.of(variant("Feliz Neo (Kèm pin)", 22_400_000L, 2.0, 114, 2.5,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        saveModel("vinfast-klara-neo", "VinFast Klara Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+                "Kiểu dáng scooter châu Âu thanh lịch kết hợp pin LFP 2.0 kWh.",
+                "Tốc độ 60 km/h | Quãng đường ~112 km | Cốp 22 lít",
+                List.of(variant("Klara Neo (Kèm pin)", 28_800_000L, 2.0, 112, 2.5,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        saveModel("vinfast-vero-x", "VinFast Vero X", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện pin kép", 2026,
+                "Xe tay ga điện phong cách góc cạnh, hỗ trợ 2 pin LFP cho hành trình tới 262 km.",
+                "Hỗ trợ pin kép tới 262 km | Tốc độ 70 km/h | Phanh đĩa trước",
+                List.of(variant("Vero X (1 pin 2.4 kWh)", 34_900_000L, 2.4, 134, 2.25,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        // Honda Vietnam E-Scooters
+        saveModel("honda-icon-e", "Honda ICON e:", honda, EvModel.VehicleType.SCOOTER, "Xe máy điện học sinh", 2025,
+                "Xe máy điện chính hãng Honda Việt Nam nhỏ gọn, pin tháo rời chống nước IP67.",
+                "Không cần bằng lái (48 km/h) | Pin tháo rời IP67 | Cốp 26 lít",
+                List.of(variant("ICON e: (Chưa kèm pin)", 20_500_000L, 1.47, 71, 1.81,
+                        "~7.5 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Sạc tại nhà",
+                        "https://www.honda.com.vn/")));
+
+        saveModel("honda-cuv-e", "Honda CUV e:", honda, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2025,
+                "Xe tay ga điện tương đương 110cc với 2 pin Honda Mobile Power Pack e: và màn hình TFT 7 inch.",
+                "Tốc độ 80 km/h | 2 pin tháo rời | Màn hình TFT & số lùi",
+                List.of(
+                        variant("CUV e: (Thuê pin)", 45_000_000L, 2.6, 73, 6.0,
+                                "~6 giờ (220V)", "220V Dân dụng", "Lithium-ion", "Trạm đổi pin Honda + Ổ 220V",
+                                "https://www.honda.com.vn/"),
+                        variant("CUV e: (Kèm 2 pin)", 65_000_000L, 2.6, 73, 6.0,
+                                "~6 giờ (220V)", "220V Dân dụng", "Lithium-ion", "Trạm đổi pin Honda + Ổ 220V",
+                                "https://www.honda.com.vn/")
+                ));
+
+        // Selex Motors & Dat Bike Era
+        saveModel("selex-camel-2", "Selex Camel 2", selex, EvModel.VehicleType.SCOOTER, "Xe máy điện giao hàng / đô thị", 2025,
+                "Xe máy điện bán tải tối ưu cho shipper và di chuyển tải nặng với 3 pack pin đổi nhanh.",
+                "Đổi pin 2 phút | Quãng đường tới 150 km | Mô-men xoắn 140 Nm",
+                List.of(variant("Camel 2 (Chưa kèm pin)", 28_400_000L, 4.5, 150, 4.0,
+                        "Đổi pin 2 phút / Sạc 220V", "220V / Đổi pin Selex", "Lithium-ion", "Trạm đổi pin Selex + ChargeHub QR",
+                        "https://selex.vn/")));
+
+        saveModel("dat-bike-era", "Dat Bike Era E1 / E2", datbike, EvModel.VehicleType.SCOOTER, "Xe máy điện đô thị", 2025,
+                "Scooter điện đô thị yên thấp 750mm, cốp lớn và tầm hoạt động tới 200 km.",
+                "Quãng đường 200 km | Tốc độ 82 km/h | Giá đã gồm pin LFP",
+                List.of(
+                        variant("Era E2", 29_900_000L, 4.3, 200, 5.0,
+                                "~4 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                                "https://dat.bike/"),
+                        variant("Era E1", 34_900_000L, 4.3, 200, 5.0,
+                                "~4 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                                "https://dat.bike/")
+                ));
     }
 
     private EvBrand saveBrand(String slug, String name, String country) {
