@@ -194,12 +194,13 @@ function CompareContent() {
                   {
                     label: "Giá tham khảo (từ)",
                     render: (m: EvModel) => {
-                      const minP = Math.min(
-                        ...(m.variants || []).map((v) => v.priceVnd)
-                      );
+                      const priced = (m.variants || [])
+                        .map((v) => v.priceVnd)
+                        .filter((p) => p > 0);
+                      const minP = priced.length > 0 ? Math.min(...priced) : 0;
                       return (
                         <span className="font-bold text-emerald-700">
-                          {Number.isFinite(minP) ? formatTrieu(minP) : "—"}
+                          {minP > 0 ? formatTrieu(minP) : "Tham khảo hãng"}
                         </span>
                       );
                     },

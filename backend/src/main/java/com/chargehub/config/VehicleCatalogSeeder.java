@@ -28,11 +28,14 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (modelRepository.count() > 0) return;
-
         EvBrand vinfast = saveBrand("vinfast", "VinFast", "Việt Nam");
         EvBrand byd = saveBrand("byd", "BYD", "Trung Quốc");
         EvBrand datbike = saveBrand("dat-bike", "Dat Bike", "Việt Nam");
+        EvBrand wuling = saveBrand("wuling", "Wuling", "Trung Quốc");
+        EvBrand hyundai = saveBrand("hyundai", "Hyundai", "Hàn Quốc");
+        EvBrand mg = saveBrand("mg-motor", "MG Motor", "Anh / Trung Quốc");
+        EvBrand kia = saveBrand("kia", "Kia", "Hàn Quốc");
+        EvBrand yadea = saveBrand("yadea", "Yadea", "Trung Quốc");
 
         // VinFast Cars
         saveModel("vf-3", "VinFast VF 3", vinfast, EvModel.VehicleType.CAR, "Mini SUV đô thị", 2025,
@@ -153,6 +156,151 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                                 "~2.5–4 giờ (Sạc nhanh 1800W)", "Ổ cắm 220V dân dụng", "Lithium-ion", "ChargeHub QR + Sạc tại nhà",
                                 "https://dat.bike")
                 ));
+
+        // Additional Vietnam VinFast Cars
+        saveModel("minio-green", "VinFast Minio Green", vinfast, EvModel.VehicleType.CAR, "Mini đô thị dịch vụ", 2025,
+                "Xe điện 4 chỗ siêu nhỏ gọn tối ưu cho di chuyển nội đô và kinh doanh vận tải.",
+                "Kích thước nhỏ gọn | Tầm chạy ~210 km | Chi phí đầu tư thấp",
+                List.of(variant("Minio Green", 269_000_000L, 18.0, 210, 20.0,
+                        "~35 phút DC", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("limo-green", "VinFast Limo Green", vinfast, EvModel.VehicleType.CAR, "MPV 7 chỗ dịch vụ", 2025,
+                "MPV thuần điện 7 chỗ dành cho gia đình đông người và vận tải hành khách.",
+                "Công suất 150 kW | Quãng đường ~450 km | Không gian 7 chỗ rộng rãi",
+                List.of(variant("Limo Green", 699_000_000L, 60.1, 450, 150.0,
+                        "~30 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("vf-7", "VinFast VF 7", vinfast, EvModel.VehicleType.CAR, "SUV hạng C", 2025,
+                "Crossover điện hạng C phong cách thể thao với tùy chọn dẫn động AWD 349 mã lực.",
+                "Pin 59.6–75.3 kWh | Tầm chạy 375–431 km | Bản Plus 2 cầu 260 kW",
+                List.of(
+                        variant("VF 7 Eco", 740_000_000L, 59.6, 375, 130.0,
+                                "~25 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-7"),
+                        variant("VF 7 Plus", 850_000_000L, 75.3, 431, 260.0,
+                                "~25 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-7")
+                ));
+
+        saveModel("vf-8", "VinFast VF 8", vinfast, EvModel.VehicleType.CAR, "SUV hạng D", 2025,
+                "SUV điện hạng D dẫn động 4 bánh toàn thời gian AWD phục vụ gia đình và doanh nhân.",
+                "Pin 87.7 kWh | Tầm chạy 420–471 km | Dẫn động AWD 260–300 kW",
+                List.of(
+                        variant("VF 8 Eco", 898_000_000L, 87.7, 471, 260.0,
+                                "~31 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-8"),
+                        variant("VF 8 Plus", 1_079_000_000L, 87.7, 457, 300.0,
+                                "~31 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-8")
+                ));
+
+        saveModel("vf-9", "VinFast VF 9", vinfast, EvModel.VehicleType.CAR, "SUV hạng E", 2025,
+                "SUV điện cỡ lớn 6–7 chỗ đầu bảng với tầm hoạt động tới 626 km.",
+                "Pin 123 kWh | Tầm chạy tới 626 km | Công suất 300 kW AWD",
+                List.of(
+                        variant("VF 9 Eco", 1_348_000_000L, 123.0, 626, 300.0,
+                                "~35 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-9"),
+                        variant("VF 9 Plus", 1_529_000_000L, 123.0, 602, 300.0,
+                                "~35 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                                "https://vinfastauto.com/vn_vi/vf-9")
+                ));
+
+        // Additional VinFast E-Scooters
+        saveModel("klara-s", "VinFast Klara S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+                "Thiết kế thanh lịch phong cách Ý, cốp rộng và pin LFP chống nước IP67.",
+                "Quãng đường ~194 km | Tốc độ 78 km/h | Cốp 23–36 lít",
+                List.of(variant("Klara S (2025)", 35_000_000L, 3.5, 194, 3.0,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("vento-s", "VinFast Vento S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2025,
+                "Động cơ đặt giữa 3.000W kết hợp phanh ABS an toàn ở tốc độ cao.",
+                "Tốc độ 89 km/h | Quãng đường ~160 km | Phanh ABS bánh trước",
+                List.of(variant("Vento S", 49_900_000L, 3.5, 160, 5.2,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("theon-s", "VinFast Theon S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện hiệu suất cao", 2025,
+                "Mẫu xe máy điện đầu bảng của VinFast với công suất 7.100W và phanh ABS 2 kênh.",
+                "Tốc độ 99 km/h | Quãng đường ~150 km | Phanh ABS trước sau",
+                List.of(variant("Theon S", 63_000_000L, 3.5, 150, 7.1,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        // Wuling Vietnam
+        saveModel("wuling-mini-ev", "Wuling Mini EV", wuling, EvModel.VehicleType.CAR, "Mini đô thị", 2025,
+                "Xe điện cỡ siêu nhỏ lắp ráp tại Việt Nam, dễ đỗ xe trong ngõ hẹp.",
+                "Pin 9.6–13.9 kWh | Tầm chạy 120–170 km | Sạc điện gia đình 220V",
+                List.of(
+                        variant("LV2 120 km", 197_000_000L, 9.6, 120, 20.0,
+                                "6.5 giờ (AC 220V)", "Type 2 / 220V", "LFP", "Sạc tại nhà + Trạm AC",
+                                "https://wuling-ev.vn/"),
+                        variant("LV2 170 km", 231_000_000L, 13.9, 170, 20.0,
+                                "9 giờ (AC 220V)", "Type 2 / 220V", "LFP", "Sạc tại nhà + Trạm AC",
+                                "https://wuling-ev.vn/")
+                ));
+
+        saveModel("wuling-bingo", "Wuling Bingo", wuling, EvModel.VehicleType.CAR, "Hatchback hạng A/B", 2025,
+                "Hatchback điện 5 cửa rộng rãi hỗ trợ sạc nhanh DC CCS2.",
+                "Tầm chạy 333–410 km | Sạc nhanh DC ~35 phút (30-80%) | Màn hình kép",
+                List.of(
+                        variant("Bingo 333 km", 399_000_000L, 31.9, 333, 50.0,
+                                "~35 phút DC (30-80%)", "CCS2", "LFP", "Trạm công cộng (CCS2/Type 2)",
+                                "https://wuling-ev.vn/"),
+                        variant("Bingo 410 km", 469_000_000L, 37.9, 410, 50.0,
+                                "~35 phút DC (30-80%)", "CCS2", "LFP", "Trạm công cộng (CCS2/Type 2)",
+                                "https://wuling-ev.vn/")
+                ));
+
+        // Hyundai, MG, Kia Vietnam
+        saveModel("hyundai-ioniq-5", "Hyundai Ioniq 5", hyundai, EvModel.VehicleType.CAR, "SUV hạng C/D", 2025,
+                "Mẫu xe điện kiến trúc 800V lắp ráp tại Việt Nam với tốc độ sạc siêu nhanh.",
+                "Kiến trúc 800V | Sạc 10-80% chỉ ~18 phút | Pin 58–72.6 kWh",
+                List.of(
+                        variant("Exclusive", 1_300_000_000L, 58.0, 384, 125.0,
+                                "~18 phút DC 800V (10-80%)", "CCS2", "Lithium-ion", "Trạm công cộng (CCS2/Type 2)",
+                                "https://hyundai.thanhcong.vn/"),
+                        variant("Prestige", 1_450_000_000L, 72.6, 451, 160.0,
+                                "~18 phút DC 800V (10-80%)", "CCS2", "Lithium-ion", "Trạm công cộng (CCS2/Type 2)",
+                                "https://hyundai.thanhcong.vn/")
+                ));
+
+        saveModel("mg4-ev", "MG4 EV", mg, EvModel.VehicleType.CAR, "Hatchback hạng B/C", 2025,
+                "Hatchback dẫn động cầu sau (RWD) cân bằng 50:50 và tầm hoạt động tới 450 km.",
+                "Dẫn động RWD | Pin 51–64 kWh | Sạc nhanh DC tới 140 kW",
+                List.of(
+                        variant("DEL (51 kWh)", 828_000_000L, 51.0, 350, 125.0,
+                                "~37 phút DC (10-80%)", "CCS2", "LFP", "Trạm công cộng (CCS2/Type 2)",
+                                "https://mgmotor.vn/"),
+                        variant("LUX (64 kWh)", 948_000_000L, 64.0, 450, 150.0,
+                                "~26 phút DC (10-80%)", "CCS2", "NMC", "Trạm công cộng (CCS2/Type 2)",
+                                "https://mgmotor.vn/")
+                ));
+
+        saveModel("kia-ev6", "Kia EV6", kia, EvModel.VehicleType.CAR, "Crossover điện", 2025,
+                "Crossover coupe thuần điện nền tảng E-GMP 800V.",
+                "Kiến trúc 800V | Pin 77.4 kWh | Sạc siêu nhanh DC",
+                List.of(variant("EV6 Long Range", 1_350_000_000L, 77.4, 528, 168.0,
+                        "~18 phút DC 800V (10-80%)", "CCS2", "Lithium-ion", "Trạm công cộng (CCS2/Type 2)",
+                        "https://kiavietnam.com.vn/")));
+
+        // Yadea E-Scooters
+        saveModel("yadea-odora-pro", "Yadea Odora Pro", yadea, EvModel.VehicleType.SCOOTER, "Xe máy điện đô thị", 2025,
+                "Xe máy điện phong cách châu Âu dùng ắc quy Graphene TTFAR bền bỉ.",
+                "Quãng đường ~80 km | Tốc độ 46 km/h | Giá tiếp cận dễ",
+                List.of(variant("Odora Pro", 21_990_000L, 1.58, 80, 1.5,
+                        "7–8 giờ (220V)", "220V Dân dụng", "Graphene TTFAR", "ChargeHub QR + Ổ 220V",
+                        "https://www.yadeavietnam.vn/")));
+
+        saveModel("yadea-volt-guard", "Yadea Volt Guard", yadea, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+                "Khung gầm lớn, bánh 14 inch và khả năng di chuyển xa phù hợp đi làm hằng ngày.",
+                "Quãng đường ~100 km | Tốc độ 50–80 km/h | Bánh lớn 14 inch",
+                List.of(variant("Volt Guard P", 25_990_000L, 2.1, 100, 2.0,
+                        "6–7 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                        "https://www.yadeavietnam.vn/")));
     }
 
     private EvBrand saveBrand(String slug, String name, String country) {
@@ -169,6 +317,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
             String slug, String name, EvBrand brand, EvModel.VehicleType type,
             String segment, int year, String summary, String highlights, List<EvVariant> variants
     ) {
+        if (modelRepository.findBySlug(slug).isPresent()) return;
         EvModel model = new EvModel();
         model.setSlug(slug);
         model.setName(name);

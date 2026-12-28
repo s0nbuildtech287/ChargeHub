@@ -265,7 +265,9 @@ function VehiclesContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {models.map((model) => {
               const sortedVariants = [...(model.variants || [])].sort(
-                (a, b) => a.priceVnd - b.priceVnd
+                (a, b) =>
+                  (a.priceVnd > 0 ? a.priceVnd : Number.MAX_SAFE_INTEGER) -
+                  (b.priceVnd > 0 ? b.priceVnd : Number.MAX_SAFE_INTEGER)
               );
               const baseVariant = sortedVariants[0];
               const maxRange = Math.max(
@@ -306,9 +308,9 @@ function VehiclesContent() {
 
                     <div className="mt-1 flex items-baseline gap-2">
                       <span className="text-lg font-extrabold text-emerald-700">
-                        {baseVariant
+                        {baseVariant && baseVariant.priceVnd > 0
                           ? `Từ ${formatTrieu(baseVariant.priceVnd)}`
-                          : "Đang cập nhật"}
+                          : "Tham khảo hãng"}
                       </span>
                       {model.variants.length > 1 && (
                         <span className="text-xs text-slate-500">

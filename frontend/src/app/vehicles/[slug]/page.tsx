@@ -132,7 +132,9 @@ function VehicleDetailContent() {
                   Giá tham khảo từ
                 </div>
                 <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700">
-                  {formatTrieu(variants[0].priceVnd)}
+                  {variants[0].priceVnd > 0
+                    ? formatTrieu(variants[0].priceVnd)
+                    : "Tham khảo hãng"}
                 </div>
               </div>
             )}
@@ -201,10 +203,10 @@ function VehicleDetailContent() {
                     </div>
                     <div className="text-right">
                       <div className="text-lg font-extrabold text-emerald-700">
-                        {formatTrieu(v.priceVnd)}
+                        {v.priceVnd > 0 ? formatTrieu(v.priceVnd) : "Tham khảo hãng"}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        {formatVnd(v.priceVnd)}
+                        {v.priceVnd > 0 ? formatVnd(v.priceVnd) : "Chưa có giá VNĐ"}
                       </div>
                     </div>
                   </div>

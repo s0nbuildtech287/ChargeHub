@@ -12,6 +12,7 @@ import com.chargehub.repository.StationRepository;
 import com.chargehub.repository.TransactionRepository;
 import com.chargehub.service.ChargingService;
 import com.chargehub.sync.DailySyncAgentService;
+import com.chargehub.sync.VehicleSyncService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,6 +38,7 @@ public class HostController {
     private final ChargingService chargingService;
     private final ChargerController chargerController;
     private final DailySyncAgentService dailySyncAgentService;
+    private final VehicleSyncService vehicleSyncService;
 
     public HostController(
             StationRepository stationRepository,
@@ -45,7 +47,8 @@ public class HostController {
             StationNewsLeadRepository leadRepository,
             ChargingService chargingService,
             ChargerController chargerController,
-            DailySyncAgentService dailySyncAgentService
+            DailySyncAgentService dailySyncAgentService,
+            VehicleSyncService vehicleSyncService
     ) {
         this.stationRepository = stationRepository;
         this.sessionRepository = sessionRepository;
@@ -54,6 +57,7 @@ public class HostController {
         this.chargingService = chargingService;
         this.chargerController = chargerController;
         this.dailySyncAgentService = dailySyncAgentService;
+        this.vehicleSyncService = vehicleSyncService;
     }
 
     @GetMapping("/overview")
@@ -127,5 +131,10 @@ public class HostController {
     @PostMapping("/sessions/{id}/stop")
     public ChargingSession stopByHost(@PathVariable Long id) {
         return chargingService.stopSession(id, true);
+    }
+
+    @PostMapping("/vehicles/sync")
+    public Map<String, Object> syncVehicles(@RequestParam(defaultValue = "false") boolean allBrands) {
+        return vehicleSyncService.syncFromOpenEvData(allBrands);
     }
 }
