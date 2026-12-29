@@ -100,6 +100,7 @@ function StationsContent() {
   const [serviceFilter, setServiceFilter] = useState<string>(
     initialVehicle === "SCOOTER" ? "CHARGING_SCOOTER" : "CHARGING_CAR"
   );
+  const [scooterSourceFilter, setScooterSourceFilter] = useState<string>("ALL");
   const vehicleFilter =
     serviceFilter === "CHARGING_CAR"
       ? "CAR"
@@ -227,7 +228,13 @@ function StationsContent() {
     setLoading(true);
     try {
       const effectiveOperator =
-        serviceFilter === "CHARGING_CAR" ? "VGREEN" : "ALL";
+        serviceFilter === "CHARGING_CAR"
+          ? "VGREEN"
+          : serviceFilter === "CHARGING_SCOOTER" && scooterSourceFilter === "VINFAST"
+            ? "VGREEN"
+            : serviceFilter === "CHARGING_SCOOTER" && scooterSourceFilter === "PRIVATE"
+              ? "OTHER"
+              : "ALL";
       let data: Station[];
       if (userLocation && !debouncedQuery) {
         data = await api.listNearbyStations({
@@ -298,6 +305,7 @@ function StationsContent() {
   }, [
     city,
     serviceFilter,
+    scooterSourceFilter,
     facilityFilter,
     vehicleFilter,
     debouncedQuery,
@@ -540,7 +548,12 @@ function StationsContent() {
               <select
                 value={serviceFilter}
                 aria-label="Chọn loại trạm sạc hoặc tủ đổi pin"
-                onChange={(e) => setServiceFilter(e.target.value)}
+                onChange={(e) => {
+                  setServiceFilter(e.target.value);
+                  if (e.target.value !== "CHARGING_SCOOTER") {
+                    setScooterSourceFilter("ALL");
+                  }
+                }}
                 className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
                 <option value="CHARGING_CAR">Trạm sạc ô tô</option>
@@ -549,6 +562,22 @@ function StationsContent() {
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
             </div>
+
+            {serviceFilter === "CHARGING_SCOOTER" && (
+              <div className="relative flex items-center">
+                <select
+                  value={scooterSourceFilter}
+                  aria-label="Lọc nguồn trạm sạc xe máy điện"
+                  onChange={(e) => setScooterSourceFilter(e.target.value)}
+                  className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-3 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+                >
+                  <option value="ALL">VinFast &amp; Tư nhân</option>
+                  <option value="VINFAST">Trạm VinFast</option>
+                  <option value="PRIVATE">Trạm tư nhân</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+              </div>
+            )}
 
             {user && (
               <button
@@ -650,6 +679,7 @@ function StationsContent() {
                     type="button"
                     onClick={() => {
                       setServiceFilter("CHARGING_CAR");
+                      setScooterSourceFilter("ALL");
                       setOnlyFavorites(false);
                       setQuery("");
                     }}
