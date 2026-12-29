@@ -98,24 +98,14 @@ function StationsContent() {
     CITY_CENTERS[initialCity] ? initialCity : "Hanoi"
   );
   const [serviceFilter, setServiceFilter] = useState<string>(
-    initialVehicle === "CAR"
-      ? "CHARGING_CAR"
-      : initialVehicle === "SCOOTER"
-        ? "CHARGING_SCOOTER"
-        : "ALL"
+    initialVehicle === "SCOOTER" ? "CHARGING_SCOOTER" : "CHARGING_CAR"
   );
   const vehicleFilter =
     serviceFilter === "CHARGING_CAR"
       ? "CAR"
-      : serviceFilter === "CHARGING_SCOOTER"
-        ? "SCOOTER"
-        : "ALL";
+      : "SCOOTER";
   const facilityFilter =
-    serviceFilter === "BATTERY_SWAP"
-      ? "BATTERY_SWAP"
-      : serviceFilter.startsWith("CHARGING")
-        ? "CHARGING"
-        : "ALL";
+    serviceFilter === "BATTERY_SWAP" ? "BATTERY_SWAP" : "CHARGING";
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState(initialQ);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQ);
@@ -237,7 +227,7 @@ function StationsContent() {
     setLoading(true);
     try {
       const effectiveOperator =
-        facilityFilter === "BATTERY_SWAP" ? "ALL" : "VGREEN";
+        serviceFilter === "CHARGING_CAR" ? "VGREEN" : "ALL";
       let data: Station[];
       if (userLocation && !debouncedQuery) {
         data = await api.listNearbyStations({
@@ -307,6 +297,7 @@ function StationsContent() {
     }
   }, [
     city,
+    serviceFilter,
     facilityFilter,
     vehicleFilter,
     debouncedQuery,
@@ -552,11 +543,9 @@ function StationsContent() {
                 onChange={(e) => setServiceFilter(e.target.value)}
                 className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
-                <option value="ALL">Tất cả (Sạc &amp; Đổi pin)</option>
-                <option value="CHARGING_CAR">Trạm sạc · Ô tô điện</option>
-                <option value="CHARGING_SCOOTER">Trạm sạc · Xe máy điện</option>
-                <option value="CHARGING_ALL">Trạm sạc · Tất cả xe</option>
-                <option value="BATTERY_SWAP">Tủ đổi pin (Xe máy điện)</option>
+                <option value="CHARGING_CAR">Trạm sạc ô tô</option>
+                <option value="CHARGING_SCOOTER">Trạm sạc xe máy điện</option>
+                <option value="BATTERY_SWAP">Tủ đổi pin</option>
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
             </div>
@@ -660,7 +649,7 @@ function StationsContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setServiceFilter("ALL");
+                      setServiceFilter("CHARGING_CAR");
                       setOnlyFavorites(false);
                       setQuery("");
                     }}
