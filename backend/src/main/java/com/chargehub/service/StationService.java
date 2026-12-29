@@ -62,6 +62,7 @@ public class StationService {
                 : stationRepository.findAll();
 
         List<Station> baseFiltered = all.stream()
+                .filter(s -> !isNewsHeadlineStation(s))
                 .filter(s -> {
                     if (sourceType != null && !sourceType.isBlank() && !"ALL".equalsIgnoreCase(sourceType)) {
                         return s.getSourceType().name().equalsIgnoreCase(sourceType);
@@ -213,6 +214,7 @@ public class StationService {
     ) {
         int cap = Math.min(Math.max(limit, 50), 1000);
         return stationRepository.findInViewport(minLat, maxLat, minLng, maxLng).stream()
+                .filter(s -> !isNewsHeadlineStation(s))
                 .filter(s -> sourceType == null || sourceType.isBlank() || "ALL".equalsIgnoreCase(sourceType)
                         || s.getSourceType().name().equalsIgnoreCase(sourceType))
                 .filter(s -> matchesOperator(s, operator))
@@ -237,6 +239,7 @@ public class StationService {
 
         return stationRepository.findInViewport(lat - deltaLat, lat + deltaLat, lng - deltaLng, lng + deltaLng)
                 .stream()
+                .filter(s -> !isNewsHeadlineStation(s))
                 .filter(s -> matchesOperator(s, operator))
                 .filter(s -> matchesVehicle(s, vehicleSupport))
                 .map(s -> {
@@ -287,6 +290,12 @@ public class StationService {
         boolean noAddr = Boolean.FALSE.equals(s.getAddressResolved())
                 || (s.getAddress() != null && s.getAddress().contains("(OpenStreetMap)"));
         return genericName && noAddr;
+    }
+
+    private boolean isNewsHeadlineStation(Station s) {
+        String ds = s.getDataSource() != null ? s.getDataSource() : "";
+        String am = s.getAmenities() != null ? s.getAmenities().toLowerCase(Locale.ROOT) : "";
+        return "COMMUNITY".equalsIgnoreCase(ds) && (am.startsWith("nguồn tin") || am.contains("nguồn tin:"));
     }
 
     public Station getStation(Long id) {
