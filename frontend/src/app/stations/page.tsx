@@ -100,7 +100,7 @@ function StationsContent() {
   const [serviceFilter, setServiceFilter] = useState<string>(
     initialVehicle === "SCOOTER" ? "CHARGING_SCOOTER" : "CHARGING_CAR"
   );
-  const [scooterSourceFilter, setScooterSourceFilter] = useState<string>("ALL");
+  const [scooterSourceFilter, setScooterSourceFilter] = useState<string>("PRIVATE");
   const vehicleFilter =
     serviceFilter === "CHARGING_CAR"
       ? "CAR"
@@ -352,11 +352,19 @@ function StationsContent() {
     () =>
       stations.filter((s) => {
         if (effectiveFavorites && !favoriteIds.includes(s.id)) return false;
+        if (
+          serviceFilter === "CHARGING_SCOOTER" &&
+          scooterSourceFilter === "PRIVATE" &&
+          s.sourceType !== "COMMUNITY" &&
+          s.sourceType !== "CHARGEHUB"
+        ) {
+          return false;
+        }
         if (facilityFilter === "BATTERY_SWAP") return isBatterySwapStation(s);
         if (facilityFilter === "CHARGING") return !isBatterySwapStation(s);
         return true;
       }),
-    [stations, effectiveFavorites, favoriteIds, facilityFilter]
+    [stations, effectiveFavorites, favoriteIds, facilityFilter, serviceFilter, scooterSourceFilter]
   );
 
   const visibleStations = useMemo(
@@ -551,7 +559,7 @@ function StationsContent() {
                 onChange={(e) => {
                   setServiceFilter(e.target.value);
                   if (e.target.value !== "CHARGING_SCOOTER") {
-                    setScooterSourceFilter("ALL");
+                    setScooterSourceFilter("PRIVATE");
                   }
                 }}
                 className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
@@ -571,9 +579,8 @@ function StationsContent() {
                   onChange={(e) => setScooterSourceFilter(e.target.value)}
                   className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-3 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
                 >
-                  <option value="ALL">VinFast &amp; Tư nhân</option>
-                  <option value="VINFAST">Trạm VinFast</option>
                   <option value="PRIVATE">Trạm tư nhân</option>
+                  <option value="VINFAST">Trạm VinFast</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
               </div>
@@ -679,7 +686,7 @@ function StationsContent() {
                     type="button"
                     onClick={() => {
                       setServiceFilter("CHARGING_CAR");
-                      setScooterSourceFilter("ALL");
+                      setScooterSourceFilter("PRIVATE");
                       setOnlyFavorites(false);
                       setQuery("");
                     }}
