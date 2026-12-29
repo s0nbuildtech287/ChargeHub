@@ -154,7 +154,7 @@ export function TopNav() {
   return (
     <>
       <header className="sticky top-0 z-30 w-full border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
           {/* Left: Brand Logo */}
           <Link href="/" className="shrink-0 focus:outline-none">
             <BrandLogo variant="full" size="md" />
@@ -163,7 +163,7 @@ export function TopNav() {
           {/* Center: Desktop Nav */}
           <nav
             aria-label="Điều hướng chính"
-            className="hidden lg:flex items-center gap-1"
+            className="hidden lg:flex items-center gap-1.5 xl:gap-2"
           >
             {primaryLinks.map((item) => {
               const Icon = item.icon;
@@ -198,7 +198,7 @@ export function TopNav() {
                 placeholder="Tìm trạm, đường..."
                 aria-label="Tìm nhanh trạm sạc"
                 className={`h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-8 pr-10 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none transition-all focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 ${
-                  searchFocused ? "w-56 xl:w-64" : "w-40 xl:w-48"
+                  searchFocused ? "w-60 xl:w-80" : "w-44 xl:w-60"
                 }`}
               />
               <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
