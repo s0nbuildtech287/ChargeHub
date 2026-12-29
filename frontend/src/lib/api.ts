@@ -59,6 +59,22 @@ export interface StationStats {
   community: number;
 }
 
+export interface RouteStep {
+  instruction: string;
+  distanceKm: number;
+  durationMinutes: number;
+}
+
+export interface RouteResponse {
+  distanceKm: number;
+  durationMinutes: number;
+  mode: "CAR" | "SCOOTER";
+  avoidHighways: boolean;
+  provider: string;
+  coordinates: [number, number][];
+  steps: RouteStep[];
+}
+
 export interface StatusReport {
   id: number;
   stationId: number;
@@ -306,6 +322,22 @@ export const api = {
     }),
   syncOsm: () =>
     request<{ added: number }>("/stations/sync-osm", { method: "POST" }),
+  getRoute: (params: {
+    fromLat: number;
+    fromLng: number;
+    toLat: number;
+    toLng: number;
+    mode: "CAR" | "SCOOTER";
+  }) => {
+    const sp = new URLSearchParams({
+      fromLat: String(params.fromLat),
+      fromLng: String(params.fromLng),
+      toLat: String(params.toLat),
+      toLng: String(params.toLng),
+      mode: params.mode,
+    });
+    return request<RouteResponse>(`/route?${sp.toString()}`);
+  },
 
   // Vehicles
   listBrands: () => request<EvBrand[]>("/vehicles/brands"),

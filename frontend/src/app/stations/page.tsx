@@ -35,6 +35,7 @@ import {
   api,
   CrowdStatus,
   formatVnd,
+  RouteResponse,
   Station,
   StatusReport,
 } from "@/lib/api";
@@ -139,6 +140,8 @@ function StationsContent() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [activeRoute, setActiveRoute] = useState<RouteResponse | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
 
   const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const debouncedQueryRef = useRef(debouncedQuery);
@@ -378,6 +381,7 @@ function StationsContent() {
 
   const handleMarkerSelect = (st: Station) => {
     setSelected(st);
+    setActiveRoute(null);
     setMobileTab("list");
     setTimeout(() => {
       cardRefs.current[st.id]?.scrollIntoView({
@@ -386,6 +390,55 @@ function StationsContent() {
       });
     }, 50);
   };
+
+  const handleRequestRoute = useCallback(
+    async (target: Station, mode: "CAR" | "SCOOTER") => {
+      setRouteLoading(true);
+      const fetchWithOrigin = async (fromLat: number, fromLng: number) => {
+        try {
+          const res = await api.getRoute({
+            fromLat,
+            fromLng,
+            toLat: target.lat,
+            toLng: target.lng,
+            mode,
+          });
+          setActiveRoute(res);
+        } catch (err) {
+          showNotice(
+            err instanceof Error ? err.message : "Không thể tính tuyến đường"
+          );
+        } finally {
+          setRouteLoading(false);
+        }
+      };
+
+      if (userLocation) {
+        await fetchWithOrigin(userLocation.lat, userLocation.lng);
+        return;
+      }
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            setUserLocation(loc);
+            void fetchWithOrigin(loc.lat, loc.lng);
+          },
+          () => {
+            const fallback = CITY_CENTERS[city] || CITY_CENTERS.Hanoi;
+            showNotice("Chưa có quyền GPS — đang tính đường từ trung tâm khu vực");
+            void fetchWithOrigin(fallback[0], fallback[1]);
+          },
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      } else {
+        const fallback = CITY_CENTERS[city] || CITY_CENTERS.Hanoi;
+        void fetchWithOrigin(fallback[0], fallback[1]);
+      }
+    },
+    [userLocation, city, showNotice]
+  );
 
   const handleReportStatus = (status: CrowdStatus) => {
     if (!selected) return;
@@ -673,7 +726,17 @@ function StationsContent() {
               onReportStatus={handleReportStatus}
               onToggleFavorite={toggleFavorite}
               onShare={handleShareStation}
-              onClose={() => setSelected(null)}
+              onClose={() => {
+                setSelected(null);
+                setActiveRoute(null);
+              }}
+              route={activeRoute}
+              routeMode={serviceFilter === "CHARGING_CAR" ? "CAR" : "SCOOTER"}
+              routeLoading={routeLoading}
+              onRequestRoute={(mode) => {
+                void handleRequestRoute(selected, mode);
+              }}
+              onClearRoute={() => setActiveRoute(null)}
             />
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -714,7 +777,10 @@ function StationsContent() {
                         ref={(el) => {
                           cardRefs.current[st.id] = el;
                         }}
-                        onClick={() => setSelected(st)}
+                        onClick={() => {
+                          setSelected(st);
+                          setActiveRoute(null);
+                        }}
                         className="cursor-pointer p-3.5 hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors space-y-1.5"
                       >
                         {/* Line 1: Meaningful Title + Operator Badge + Facility Badge + QR Badge */}
@@ -768,16 +834,21 @@ function StationsContent() {
                             className="flex items-center gap-1.5"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${st.lat},${st.lng}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label="Chỉ đường"
-                              className="inline-flex items-center gap-0.5 rounded px-1.5 py-1 font-semibold text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800"
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelected(st);
+                                void handleRequestRoute(
+                                  st,
+                                  serviceFilter === "CHARGING_CAR" ? "CAR" : "SCOOTER"
+                                );
+                              }}
+                              aria-label="Chỉ đường trên bản đồ"
+                              className="inline-flex items-center gap-0.5 rounded px-1.5 py-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-slate-800"
                             >
                               <Navigation className="h-3 w-3" />
                               <span>Đi</span>
-                            </a>
+                            </button>
                             <button
                               type="button"
                               onClick={() => toggleFavorite(st.id)}
@@ -833,6 +904,7 @@ function StationsContent() {
           cityZoom={mapZoom}
           userLocation={userLocation}
           radiusKm={radiusKm}
+          routeCoordinates={activeRoute?.coordinates ?? null}
           onSelect={handleMarkerSelect}
           onBoundsChange={(b) => {
             if (debouncedQueryRef.current || userLocationRef.current) return;

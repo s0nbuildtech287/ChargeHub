@@ -11,6 +11,7 @@ interface StationMapProps {
   cityZoom?: number;
   userLocation?: { lat: number; lng: number } | null;
   radiusKm?: number;
+  routeCoordinates?: [number, number][] | null;
   onSelect: (station: Station) => void;
   onBoundsChange?: (bounds: {
     minLat: number;
@@ -97,6 +98,7 @@ export default function StationMap({
   cityZoom = 6,
   userLocation = null,
   radiusKm = 5,
+  routeCoordinates = null,
   onSelect,
   onBoundsChange,
 }: StationMapProps) {
@@ -104,6 +106,7 @@ export default function StationMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const userLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const stationsRef = useRef<Station[]>(stations);
   const selectedIdRef = useRef<number | null>(selectedStation?.id ?? null);
@@ -266,8 +269,10 @@ export default function StationMap({
     L.control.zoom({ position: "bottomright" }).addTo(map);
     const layer = L.layerGroup().addTo(map);
     const userLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
     layerRef.current = layer;
     userLayerRef.current = userLayer;
+    routeLayerRef.current = routeLayer;
     mapRef.current = map;
 
     const emitBounds = () => {
@@ -293,6 +298,7 @@ export default function StationMap({
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      routeLayerRef.current = null;
       popupRef.current = null;
     };
   }, [renderViewport]);
@@ -322,6 +328,39 @@ export default function StationMap({
       .bindTooltip("Vị trí của bạn", { direction: "top" })
       .addTo(userLayer);
   }, [userLocation, radiusKm]);
+
+  useEffect(() => {
+    const routeLayer = routeLayerRef.current;
+    const map = mapRef.current;
+    if (!routeLayer || !map) return;
+    routeLayer.clearLayers();
+    if (!routeCoordinates || routeCoordinates.length < 2) return;
+
+    L.polyline(routeCoordinates, {
+      color: "#0f172a",
+      weight: 8,
+      opacity: 0.25,
+    }).addTo(routeLayer);
+
+    const routeLine = L.polyline(routeCoordinates, {
+      color: "#10b981",
+      weight: 5,
+      opacity: 0.95,
+    }).addTo(routeLayer);
+
+    const start = routeCoordinates[0];
+    L.circleMarker(start, {
+      radius: 7,
+      color: "#ffffff",
+      weight: 2.5,
+      fillColor: "#2563eb",
+      fillOpacity: 1,
+    })
+      .bindTooltip("Điểm xuất phát", { direction: "top" })
+      .addTo(routeLayer);
+
+    map.fitBounds(routeLine.getBounds(), { padding: [55, 55], maxZoom: 16 });
+  }, [routeCoordinates]);
 
   useEffect(() => {
     if (mapRef.current) {

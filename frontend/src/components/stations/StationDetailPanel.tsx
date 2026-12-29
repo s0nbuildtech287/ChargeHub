@@ -12,7 +12,7 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import { CrowdStatus, formatVnd, Station, StatusReport } from "@/lib/api";
+import { CrowdStatus, formatVnd, RouteResponse, Station, StatusReport } from "@/lib/api";
 import {
   facilityBadge,
   formatDataSource,
@@ -35,6 +35,11 @@ interface StationDetailPanelProps {
   onToggleFavorite: (id: number) => void;
   onShare: (station: Station) => void;
   onClose: () => void;
+  route?: RouteResponse | null;
+  routeMode?: "CAR" | "SCOOTER";
+  routeLoading?: boolean;
+  onRequestRoute?: (mode: "CAR" | "SCOOTER") => void;
+  onClearRoute?: () => void;
 }
 
 export function StationDetailPanel({
@@ -48,6 +53,11 @@ export function StationDetailPanel({
   onToggleFavorite,
   onShare,
   onClose,
+  route = null,
+  routeMode = "CAR",
+  routeLoading = false,
+  onRequestRoute,
+  onClearRoute,
 }: StationDetailPanelProps) {
   const op = operatorBadge(station);
   const fac = facilityBadge(station);
@@ -147,7 +157,7 @@ export function StationDetailPanel({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <a
             href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${station.lat},${station.lng}`}
             target="_blank"
@@ -157,17 +167,124 @@ export function StationDetailPanel({
             <ExternalLink className="h-3 w-3" />
             <span>Street View</span>
           </a>
-          <a
-            href={`https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1 font-semibold text-sky-700 dark:text-sky-400 hover:underline"
-          >
-            <Navigation className="h-3.5 w-3.5" />
-            <span>Chỉ đường</span>
-          </a>
+          {onRequestRoute ? (
+            <button
+              type="button"
+              disabled={routeLoading}
+              onClick={() => onRequestRoute(routeMode)}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+            >
+              <Navigation className="h-3.5 w-3.5" />
+              <span>{routeLoading ? "Đang tìm đường..." : "Chỉ đường trên map"}</span>
+            </button>
+          ) : (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 font-semibold text-sky-700 dark:text-sky-400 hover:underline"
+            >
+              <Navigation className="h-3.5 w-3.5" />
+              <span>Chỉ đường</span>
+            </a>
+          )}
         </div>
       </div>
+
+      {/* In-app Route & Turn-by-Turn Steps */}
+      {route && (
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/35 p-3 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-bold text-emerald-900 dark:text-emerald-200 tabular-nums">
+                {route.distanceKm} km · khoảng {route.durationMinutes} phút
+              </div>
+              <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
+                {route.mode === "SCOOTER"
+                  ? "Chế độ Xe máy điện · Tự động tránh cao tốc"
+                  : "Chế độ Ô tô điện"}
+                {" · "}Nguồn {route.provider}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {onRequestRoute && (
+                <div className="inline-flex rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => onRequestRoute("SCOOTER")}
+                    className={`rounded-md px-2 py-0.5 ${
+                      route.mode === "SCOOTER"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    Xe máy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRequestRoute("CAR")}
+                    className={`rounded-md px-2 py-0.5 ${
+                      route.mode === "CAR"
+                        ? "bg-emerald-600 text-white"
+                        : "text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    Ô tô
+                  </button>
+                </div>
+              )}
+              {onClearRoute && (
+                <button
+                  type="button"
+                  onClick={onClearRoute}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                >
+                  Đóng
+                </button>
+              )}
+            </div>
+          </div>
+
+          {route.mode === "SCOOTER" && (
+            <p className="rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-300">
+              Lộ trình tham khảo cho xe máy (tránh cao tốc) — luôn quan sát biển báo cấm xe máy tại cầu vượt/hầm chui.
+            </p>
+          )}
+
+          {route.steps.length > 0 && (
+            <ol className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+              {route.steps.map((st, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start justify-between gap-2 rounded-lg bg-white/80 dark:bg-slate-900/80 px-2.5 py-1.5"
+                >
+                  <span className="text-slate-800 dark:text-slate-200">
+                    {idx + 1}. {st.instruction}
+                  </span>
+                  {st.distanceKm > 0 && (
+                    <span className="shrink-0 font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                      {st.distanceKm < 1
+                        ? `${Math.round(st.distanceKm * 1000)}m`
+                        : `${st.distanceKm.toFixed(1)}km`}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <div className="flex justify-end">
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline"
+            >
+              Mở Google Maps (dẫn đường giọng nói) →
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Technical & Source Metadata */}
       <div className="grid grid-cols-2 gap-2 text-xs">
