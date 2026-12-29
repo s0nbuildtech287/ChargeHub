@@ -336,27 +336,52 @@ export default function StationMap({
     routeLayer.clearLayers();
     if (!routeCoordinates || routeCoordinates.length < 2) return;
 
+    // High-contrast Google-Maps-style casing + vivid blue core + directional dashes
     L.polyline(routeCoordinates, {
-      color: "#0f172a",
-      weight: 8,
-      opacity: 0.25,
+      color: "#ffffff",
+      weight: 10,
+      opacity: 0.92,
+      lineCap: "round",
+      lineJoin: "round",
     }).addTo(routeLayer);
 
     const routeLine = L.polyline(routeCoordinates, {
-      color: "#10b981",
-      weight: 5,
-      opacity: 0.95,
+      color: "#0284c7",
+      weight: 6,
+      opacity: 1,
+      lineCap: "round",
+      lineJoin: "round",
+    }).addTo(routeLayer);
+
+    L.polyline(routeCoordinates, {
+      color: "#7dd3fc",
+      weight: 2.5,
+      opacity: 0.9,
+      dashArray: "8 12",
+      lineCap: "round",
     }).addTo(routeLayer);
 
     const start = routeCoordinates[0];
+    const end = routeCoordinates[routeCoordinates.length - 1];
+
     L.circleMarker(start, {
-      radius: 7,
+      radius: 8,
       color: "#ffffff",
-      weight: 2.5,
+      weight: 3,
       fillColor: "#2563eb",
       fillOpacity: 1,
     })
       .bindTooltip("Điểm xuất phát", { direction: "top" })
+      .addTo(routeLayer);
+
+    L.circleMarker(end, {
+      radius: 8,
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#10b981",
+      fillOpacity: 1,
+    })
+      .bindTooltip("Điểm đến", { direction: "top" })
       .addTo(routeLayer);
 
     map.fitBounds(routeLine.getBounds(), { padding: [55, 55], maxZoom: 16 });
