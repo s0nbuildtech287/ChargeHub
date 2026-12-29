@@ -270,7 +270,11 @@ function StationsContent() {
         } else {
           setSearchFly(null);
         }
-      } else if (viewportBounds && facilityFilter !== "BATTERY_SWAP") {
+      } else if (
+        viewportBounds &&
+        facilityFilter !== "BATTERY_SWAP" &&
+        !(serviceFilter === "CHARGING_SCOOTER" && scooterSourceFilter === "PRIVATE")
+      ) {
         data = await api.listStationsViewport({
           ...viewportBounds,
           operator: effectiveOperator,
