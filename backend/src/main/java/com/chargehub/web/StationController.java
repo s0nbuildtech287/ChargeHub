@@ -4,6 +4,7 @@ import com.chargehub.domain.AppUser;
 import com.chargehub.domain.Station;
 import com.chargehub.domain.StationReview;
 import com.chargehub.domain.StatusReport;
+import com.chargehub.repository.StationRepository;
 import com.chargehub.repository.StationReviewRepository;
 import com.chargehub.service.RateLimitService;
 import com.chargehub.service.StationService;
@@ -46,9 +47,17 @@ public class StationController {
 
     public record StationReviewRequest(int rating, String comment) {}
 
+    public record EnrichPlacesRequest(
+            Double googleRating,
+            Integer googleReviewCount,
+            String photosJson,
+            String externalReviewsJson
+    ) {}
+
     private final StationService stationService;
     private final OsmSyncService osmSyncService;
     private final GooglePlacesService googlePlacesService;
+    private final StationRepository stationRepository;
     private final StationReviewRepository stationReviewRepository;
     private final UserAuthService userAuthService;
     private final RateLimitService rateLimitService;
@@ -58,6 +67,7 @@ public class StationController {
             StationService stationService,
             OsmSyncService osmSyncService,
             GooglePlacesService googlePlacesService,
+            StationRepository stationRepository,
             StationReviewRepository stationReviewRepository,
             UserAuthService userAuthService,
             RateLimitService rateLimitService,
@@ -66,6 +76,7 @@ public class StationController {
         this.stationService = stationService;
         this.osmSyncService = osmSyncService;
         this.googlePlacesService = googlePlacesService;
+        this.stationRepository = stationRepository;
         this.stationReviewRepository = stationReviewRepository;
         this.userAuthService = userAuthService;
         this.rateLimitService = rateLimitService;
@@ -192,5 +203,26 @@ public class StationController {
     public Map<String, Object> syncOsm() {
         int added = osmSyncService.syncVietnamStations();
         return Map.of("added", added);
+    }
+
+    @PostMapping("/{id}/enrich-places")
+    public Station enrichPlaces(
+            @PathVariable Long id,
+            @RequestBody EnrichPlacesRequest req,
+            HttpServletRequest httpReq
+    ) {
+        if (!hostAuthController.isValidToken(httpReq.getHeader("X-Host-Token"))) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    "Host token required"
+            );
+        }
+        Station st = stationService.getStation(id);
+        if (req.googleRating() != null) st.setGoogleRating(req.googleRating());
+        if (req.googleReviewCount() != null) st.setGoogleReviewCount(req.googleReviewCount());
+        if (req.photosJson() != null) st.setPhotosJson(req.photosJson());
+        if (req.externalReviewsJson() != null) st.setExternalReviewsJson(req.externalReviewsJson());
+        st.setPlacesSyncedAt(java.time.Instant.now());
+        return stationRepository.save(st);
     }
 }
