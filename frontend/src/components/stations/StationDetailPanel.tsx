@@ -34,6 +34,7 @@ import {
   statusBadge,
   vehicleLabel,
 } from "./stationBadges";
+import { getFallbackPhotos, getFallbackReviews } from "./stationFallbacks";
 
 interface StationDetailPanelProps {
   station: Station;
@@ -97,6 +98,18 @@ export function StationDetailPanel({
       return [];
     }
   }, [station.externalReviewsJson]);
+  const isUsingFallbackPhotos = photos.length === 0;
+  const displayPhotos = useMemo(
+    () => (photos.length > 0 ? photos : getFallbackPhotos(station)),
+    [photos, station]
+  );
+
+  const isUsingFallbackReviews = externalReviews.length === 0;
+  const displayExternalReviews = useMemo(
+    () => (externalReviews.length > 0 ? externalReviews : getFallbackReviews(station)),
+    [externalReviews, station]
+  );
+
   const op = operatorBadge(station);
   const fac = facilityBadge(station);
   const qr = hasQrPayment(station);
@@ -484,27 +497,36 @@ export function StationDetailPanel({
           )}
         </div>
 
-        {photos.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {photos.map((src, idx) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={idx}
-                src={src}
-                alt={`${formatStationTitle(station)} - ảnh ${idx + 1}`}
-                loading="lazy"
-                className="h-24 w-36 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
-              />
-            ))}
+        {displayPhotos.length > 0 && (
+          <div className="space-y-1">
+            {isUsingFallbackPhotos && (
+              <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                Ảnh minh họa theo loại trạm (đang cập nhật ảnh thực tế)
+              </div>
+            )}
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {displayPhotos.map((src, idx) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={idx}
+                  src={src}
+                  alt={`${formatStationTitle(station)} - ảnh ${idx + 1}`}
+                  loading="lazy"
+                  className="h-24 w-36 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+                />
+              ))}
+            </div>
           </div>
         )}
 
-        {externalReviews.length > 0 && (
+        {displayExternalReviews.length > 0 && (
           <div className="space-y-1.5 pt-1">
             <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              Nhận xét nổi bật từ Google Maps
+              {isUsingFallbackReviews
+                ? "Đánh giá tham khảo từ cộng đồng"
+                : "Nhận xét nổi bật từ Google Maps"}
             </div>
-            {externalReviews.slice(0, 3).map((rv, idx) => (
+            {displayExternalReviews.slice(0, 3).map((rv, idx) => (
               <div
                 key={idx}
                 className="rounded-lg bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-xs space-y-0.5"
