@@ -25,17 +25,17 @@ export function HostModerationPanel({
   onDismissAll,
 }: HostModerationPanelProps) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300">
             <Radar className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
               Agent quét tin tức &amp; OpenStreetMap (tự chạy 6:00 sáng)
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {agentStatus?.lastRunAt
                 ? `Lần quét gần nhất: ${new Date(agentStatus.lastRunAt).toLocaleString("vi-VN")} • +${agentStatus.lastOsmAdded} trạm OSM • +${agentStatus.lastNewsAdded} tin mới`
                 : "Chưa chạy quét thủ công trong phiên này"}
@@ -57,7 +57,7 @@ export function HostModerationPanel({
               <button
                 type="button"
                 onClick={onDismissAll}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Bỏ qua tất cả
               </button>
@@ -67,7 +67,7 @@ export function HostModerationPanel({
             type="button"
             onClick={onScan}
             disabled={scanning}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${scanning ? "animate-spin" : ""}`}
@@ -78,12 +78,12 @@ export function HostModerationPanel({
       </div>
 
       {newsLeads.length === 0 ? (
-        <div className="py-3 text-xs text-slate-500">
+        <div className="py-3 text-xs text-slate-500 dark:text-slate-400">
           Chưa có tin tức trạm mới chờ duyệt. Bấm &ldquo;Chạy quét ngay&rdquo; để
           agent kiểm tra các bài báo khai trương trạm sạc mới trên Internet.
         </div>
       ) : (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {newsLeads.map((lead) => (
             <div
               key={lead.id}
@@ -91,10 +91,10 @@ export function HostModerationPanel({
             >
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                  <span className="rounded bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
                     {lead.detectedPlace || "Toàn quốc"}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {lead.publisher}
                   </span>
                 </div>
@@ -102,7 +102,7 @@ export function HostModerationPanel({
                   href={lead.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1 text-sm font-medium text-slate-900 hover:text-sky-700 hover:underline"
+                  className="flex items-center gap-1 text-sm font-medium text-slate-900 dark:text-slate-100 hover:text-sky-700 dark:hover:text-sky-400 hover:underline"
                 >
                   <span className="truncate">{lead.title}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />

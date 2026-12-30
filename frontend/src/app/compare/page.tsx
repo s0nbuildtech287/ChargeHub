@@ -85,13 +85,13 @@ function CompareContent() {
           <div>
             <Link
               href="/vehicles"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 mb-2"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 mb-2"
             >
               <ArrowLeft className="w-4 h-4" />
               Danh mục xe điện
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 flex items-center gap-2">
-              <GitCompareArrows className="w-6 h-6 text-emerald-600" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+              <GitCompareArrows className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               So sánh thông số xe điện
             </h1>
           </div>
@@ -134,16 +134,16 @@ function CompareContent() {
             return (
               <div
                 key={slot}
-                className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-2 shadow-xs"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-2 shadow-xs"
               >
-                <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">
                   {slot + 1}
                 </span>
                 <select
                   value={currentSlug}
                   onChange={(e) => handleSelectSlot(slot, e.target.value)}
                   aria-label={`Chọn xe thứ ${slot + 1}`}
-                  className="flex-1 text-sm font-semibold text-slate-900 bg-transparent focus:outline-none"
+                  className="flex-1 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none"
                 >
                   <option value="">+ Chọn mẫu xe...</option>
                   {allModels.map((m) => (
@@ -169,43 +169,43 @@ function CompareContent() {
 
         {/* Comparison Table */}
         {effectiveLoading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
             Đang tải dữ liệu so sánh...
           </div>
         ) : effectiveCompared.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-            <Plus className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="text-sm font-medium text-slate-600">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+            <Plus className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
               Chọn ít nhất 1 mẫu xe ở trên để bắt đầu so sánh thông số.
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[640px]">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70">
-                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-500 w-48">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+                  <th className="p-4 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-48">
                     Tiêu chí
                   </th>
                   {effectiveCompared.map((m) => (
                     <th key={m.slug} className="p-4 align-top">
-                      <span className="inline-block px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold mb-1">
+                      <span className="inline-block px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-bold mb-1">
                         {m.brand?.name}
                       </span>
                       <Link
                         href={`/vehicles/${m.slug}`}
-                        className="block text-lg font-extrabold text-slate-900 hover:text-emerald-600"
+                        className="block text-lg font-extrabold text-slate-900 dark:text-slate-50 hover:text-emerald-600 dark:hover:text-emerald-400"
                       >
                         {m.name}
                       </Link>
-                      <span className="text-xs font-normal text-slate-500">
+                      <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
                         {m.segment} · {m.releaseYear}
                       </span>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 {[
                   {
                     label: "Loại phương tiện",
@@ -220,7 +220,7 @@ function CompareContent() {
                         .filter((p) => p > 0);
                       const minP = priced.length > 0 ? Math.min(...priced) : 0;
                       return (
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
                           {minP > 0 ? formatTrieu(minP) : "Tham khảo hãng"}
                         </span>
                       );
@@ -271,7 +271,7 @@ function CompareContent() {
                       if (!v) return "—";
                       return (
                         <div className="space-y-1">
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {v.verifiedAt}
                           </div>
                           {v.sourceUrl && (
@@ -279,7 +279,7 @@ function CompareContent() {
                               href={v.sourceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
                             >
                               Trang công bố
                               <ExternalLink className="w-3 h-3" />
@@ -290,12 +290,12 @@ function CompareContent() {
                     },
                   },
                 ].map((row) => (
-                  <tr key={row.label} className="hover:bg-slate-50/50">
-                    <td className="p-4 font-semibold text-slate-600 text-xs sm:text-sm">
+                  <tr key={row.label} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                    <td className="p-4 font-semibold text-slate-600 dark:text-slate-300 text-xs sm:text-sm">
                       {row.label}
                     </td>
                     {effectiveCompared.map((m) => (
-                      <td key={m.slug} className="p-4 text-slate-900 align-top">
+                      <td key={m.slug} className="p-4 text-slate-900 dark:text-slate-100 align-top">
                         {row.render(m)}
                       </td>
                     ))}

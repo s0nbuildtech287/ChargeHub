@@ -201,17 +201,17 @@ function ToolsContent() {
 
         {tab === "cost" ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-              <h2 className="text-lg font-bold text-slate-900">
+            <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
                 Thông số đầu vào
               </h2>
 
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">
                     Quãng đường đi mỗi tháng
                   </span>
-                  <span className="font-bold text-emerald-700">
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
                     {monthlyKm.toLocaleString("vi-VN")} km/tháng
                   </span>
                 </div>
@@ -228,7 +228,7 @@ function ToolsContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Dung lượng pin (kWh)
                   </label>
                   <input
@@ -237,11 +237,11 @@ function ToolsContent() {
                     min={1}
                     value={batteryKwh}
                     onChange={(e) => setBatteryKwh(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Quãng đường 1 lần sạc (km)
                   </label>
                   <input
@@ -249,13 +249,13 @@ function ToolsContent() {
                     min={20}
                     value={rangeKm}
                     onChange={(e) => setRangeKm(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Đơn giá điện sạc (đ/kWh)
                 </label>
                 <div className="flex flex-wrap gap-2 mb-2">
@@ -270,7 +270,7 @@ function ToolsContent() {
                       className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                         elecPrice === p.val
                           ? "bg-emerald-600 text-white border-emerald-600"
-                          : "bg-slate-50 text-slate-700 border-slate-200"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
                       }`}
                     >
                       {p.label}
@@ -282,13 +282,13 @@ function ToolsContent() {
                   step={100}
                   value={elecPrice}
                   onChange={(e) => setElecPrice(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Giá xăng tham khảo (đ/lít)
                   </label>
                   <input
@@ -296,11 +296,11 @@ function ToolsContent() {
                     step={500}
                     value={gasPrice}
                     onChange={(e) => setGasPrice(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Tiêu hao xe xăng đối chứng (lít/100km)
                   </label>
                   <input
@@ -310,7 +310,7 @@ function ToolsContent() {
                     onChange={(e) =>
                       setGasLitersPer100Km(Number(e.target.value))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -365,7 +365,7 @@ function ToolsContent() {
                 </div>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex gap-2.5">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 text-xs text-amber-900 dark:text-amber-200 flex gap-2.5">
                 <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   <strong>Giả định tính toán:</strong> Bao gồm ~10% hao hụt truyền tải khi sạc ({costResult.kwhPer100Km} kWh/100km), chưa tính phí thuê pin (nếu có), bảo dưỡng định kỳ hoặc phí gửi xe.
@@ -375,14 +375,14 @@ function ToolsContent() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-              <h2 className="text-lg font-bold text-slate-900">
+            <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
                 Ước tính phiên sạc
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Dung lượng pin xe (kWh)
                   </label>
                   <input
@@ -390,11 +390,11 @@ function ToolsContent() {
                     step="0.1"
                     value={batteryKwh}
                     onChange={(e) => setBatteryKwh(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Đơn giá tại trạm (đ/kWh)
                   </label>
                   <input
@@ -402,16 +402,16 @@ function ToolsContent() {
                     step={100}
                     value={elecPrice}
                     onChange={(e) => setElecPrice(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     <span>Pin hiện tại</span>
-                    <span className="text-emerald-700">{socFrom}%</span>
+                    <span className="text-emerald-700 dark:text-emerald-400">{socFrom}%</span>
                   </div>
                   <input
                     type="range"
@@ -428,9 +428,9 @@ function ToolsContent() {
                   />
                 </div>
                 <div>
-                  <div className="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     <span>Mục tiêu sạc</span>
-                    <span className="text-emerald-700">{socTo}%</span>
+                    <span className="text-emerald-700 dark:text-emerald-400">{socTo}%</span>
                   </div>
                   <input
                     type="range"
@@ -449,7 +449,7 @@ function ToolsContent() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
                   Công suất trụ sạc (kW)
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -459,8 +459,8 @@ function ToolsContent() {
                       onClick={() => setChargerKw(kw)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
                         chargerKw === kw
-                          ? "bg-slate-900 text-white border-slate-900"
-                          : "bg-slate-50 text-slate-700 border-slate-200"
+                          ? "bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
                       }`}
                     >
                       {kw} kW
@@ -505,7 +505,7 @@ function ToolsContent() {
                 </div>
               </div>
 
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex gap-2.5">
+              <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 text-xs text-amber-900 dark:text-amber-200 flex gap-2.5">
                 <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   Tốc độ sạc thực tế phụ thuộc vào công suất nhận tối đa của xe (OBC/DC max), nhiệt độ pin và hệ thống giảm dòng khi pin vượt 80%.
@@ -523,7 +523,7 @@ export default function ToolsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+        <div className="min-h-screen bg-[var(--bg-canvas)] flex items-center justify-center text-sm text-slate-500">
           Đang tải công cụ tính toán...
         </div>
       }
