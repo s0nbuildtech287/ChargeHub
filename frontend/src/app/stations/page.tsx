@@ -611,7 +611,11 @@ function StationsContent() {
               <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
             </div>
 
-            <div className="relative flex flex-1 min-w-0 items-center">
+            <div
+              className={`relative flex items-center ${
+                serviceFilter === "CHARGING_SCOOTER" ? "flex-1 min-w-0" : "shrink-0"
+              }`}
+            >
               <BatteryCharging className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={serviceFilter}
@@ -622,7 +626,9 @@ function StationsContent() {
                     setScooterSourceFilter("PRIVATE");
                   }
                 }}
-                className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+                className={`h-8 appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer ${
+                  serviceFilter === "CHARGING_SCOOTER" ? "w-full pr-5" : "pr-6"
+                }`}
               >
                 <option value="CHARGING_CAR">Trạm sạc ô tô</option>
                 <option value="CHARGING_SCOOTER">Trạm sạc xe máy điện</option>
