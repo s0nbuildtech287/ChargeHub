@@ -19,6 +19,10 @@ backend/data/*.lock.db
 # Cloned Third-Party Skills (nested git repos)
 SKILLS/
 
+# Python Cache
+__pycache__/
+*.pyc
+
 # OS & Logs
 .DS_Store
 Thumbs.db

@@ -93,8 +93,8 @@ def main():
         res = subprocess.run(cmd, cwd=KIT_DIR, env=env, text=True)
         if os.path.exists(kw_file):
             os.remove(kw_file)
-        if res.returncode != 0 or not os.path.exists(out_json):
-            print(f"  [WARN] Scrape returned {res.returncode} for {city_code}")
+        if not os.path.exists(out_json):
+            print(f"  [WARN] Scrape returned {res.returncode} for {city_code} and no file saved")
             continue
 
         with open(out_json, encoding="utf-8") as f:
