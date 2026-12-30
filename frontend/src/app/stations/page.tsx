@@ -585,10 +585,10 @@ function StationsContent() {
             </button>
           </div>
 
-          {/* Polished Filter Row (VinFast Focus + Favorites when logged in) */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="relative flex items-center">
-              <MapPin className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+          {/* Polished Full-Width Single Filter Row */}
+          <div className="flex items-center gap-1.5 text-xs">
+            <div className="relative flex items-center w-[108px] shrink-0">
+              <MapPin className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={city}
                 aria-label="Chọn tỉnh thành"
@@ -600,7 +600,7 @@ function StationsContent() {
                   setDebouncedQuery("");
                   setViewportBounds(null);
                 }}
-                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+                className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
                 {CITY_OPTIONS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -608,11 +608,11 @@ function StationsContent() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
             </div>
 
-            <div className="relative flex items-center">
-              <BatteryCharging className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <div className="relative flex flex-1 min-w-0 items-center">
+              <BatteryCharging className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={serviceFilter}
                 aria-label="Chọn loại trạm sạc hoặc tủ đổi pin"
@@ -622,27 +622,27 @@ function StationsContent() {
                     setScooterSourceFilter("PRIVATE");
                   }
                 }}
-                className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-7 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+                className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
                 <option value="CHARGING_CAR">Trạm sạc ô tô</option>
                 <option value="CHARGING_SCOOTER">Trạm sạc xe máy điện</option>
                 <option value="BATTERY_SWAP">Tủ đổi pin</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
             </div>
 
             {serviceFilter === "CHARGING_SCOOTER" && (
-              <div className="relative flex items-center">
+              <div className="relative flex items-center w-[114px] shrink-0">
                 <select
                   value={scooterSourceFilter}
                   aria-label="Lọc nguồn trạm sạc xe máy điện"
                   onChange={(e) => setScooterSourceFilter(e.target.value)}
-                  className="h-8 appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-3 pr-7 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
+                  className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-2.5 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
                 >
                   <option value="PRIVATE">Trạm tư nhân</option>
                   <option value="VINFAST">Trạm VinFast</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
               </div>
             )}
 
@@ -650,7 +650,9 @@ function StationsContent() {
               <button
                 type="button"
                 onClick={() => setOnlyFavorites((v) => !v)}
-                className={`inline-flex h-8 items-center gap-1 rounded-xl border px-3 font-semibold transition-colors ${
+                aria-label="Đã lưu"
+                title="Trạm đã lưu"
+                className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 font-semibold transition-colors ${
                   effectiveFavorites
                     ? "border-rose-600 bg-rose-600 text-white shadow-xs"
                     : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-rose-400"
