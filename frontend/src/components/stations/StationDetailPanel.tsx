@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Camera,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -10,9 +12,18 @@ import {
   Navigation,
   QrCode,
   Share2,
+  Star,
   X,
 } from "lucide-react";
-import { CrowdStatus, formatVnd, RouteResponse, Station, StatusReport } from "@/lib/api";
+import {
+  CrowdStatus,
+  ExternalReviewItem,
+  formatVnd,
+  RouteResponse,
+  Station,
+  StationReviewItem,
+  StatusReport,
+} from "@/lib/api";
 import {
   facilityBadge,
   formatDataSource,
@@ -40,6 +51,8 @@ interface StationDetailPanelProps {
   routeLoading?: boolean;
   onRequestRoute?: (mode: "CAR" | "SCOOTER") => void;
   onClearRoute?: () => void;
+  reviews?: StationReviewItem[];
+  onSubmitReview?: (rating: number, comment: string) => Promise<void> | void;
 }
 
 export function StationDetailPanel({
@@ -58,7 +71,32 @@ export function StationDetailPanel({
   routeLoading = false,
   onRequestRoute,
   onClearRoute,
+  reviews = [],
+  onSubmitReview,
 }: StationDetailPanelProps) {
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const photos = useMemo<string[]>(() => {
+    if (!station.photosJson) return [];
+    try {
+      const arr = JSON.parse(station.photosJson);
+      return Array.isArray(arr) ? arr.filter((u) => typeof u === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [station.photosJson]);
+
+  const externalReviews = useMemo<ExternalReviewItem[]>(() => {
+    if (!station.externalReviewsJson) return [];
+    try {
+      const arr = JSON.parse(station.externalReviewsJson);
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }, [station.externalReviewsJson]);
   const op = operatorBadge(station);
   const fac = facilityBadge(station);
   const qr = hasQrPayment(station);
@@ -416,6 +454,154 @@ export function StationDetailPanel({
                   • {statusBadge(r.reportedStatus).label}
                   {r.note ? `: ${r.note}` : ""}
                 </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Photos & Google Maps Rating Section */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+            <Camera className="h-3.5 w-3.5 text-emerald-600" />
+            <span>Hình ảnh &amp; Đánh giá</span>
+          </div>
+          {typeof station.googleRating === "number" ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300 tabular-nums">
+              <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+              {station.googleRating.toFixed(1)} ({station.googleReviewCount ?? 0} Google)
+            </span>
+          ) : (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${station.name} ${station.address}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[11px] font-semibold text-sky-700 dark:text-sky-400 hover:underline"
+            >
+              Xem ảnh trên Google Maps →
+            </a>
+          )}
+        </div>
+
+        {photos.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {photos.map((src, idx) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={idx}
+                src={src}
+                alt={`${formatStationTitle(station)} - ảnh ${idx + 1}`}
+                loading="lazy"
+                className="h-24 w-36 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
+              />
+            ))}
+          </div>
+        )}
+
+        {externalReviews.length > 0 && (
+          <div className="space-y-1.5 pt-1">
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Nhận xét nổi bật từ Google Maps
+            </div>
+            {externalReviews.slice(0, 3).map((rv, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-xs space-y-0.5"
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {rv.author}
+                  </span>
+                  <span className="text-amber-600 font-bold">
+                    {"★".repeat(Math.max(1, Math.min(5, rv.rating || 5)))}
+                  </span>
+                </div>
+                {rv.text && (
+                  <p className="text-slate-600 dark:text-slate-300 line-clamp-2">
+                    {rv.text}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ChargeHub Community Feedback Form */}
+        {onSubmitReview && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Đánh giá của tài xế ChargeHub ({reviews.length})
+              </span>
+              <div className="flex items-center gap-0.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    aria-label={`Chấm ${star} sao`}
+                    onClick={() => setReviewRating(star)}
+                    className="p-0.5"
+                  >
+                    <Star
+                      className={`h-3.5 w-3.5 ${
+                        star <= reviewRating
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-slate-300 dark:text-slate-600"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-1.5">
+              <input
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Chia sẻ trải nghiệm trụ sạc, chỗ nghỉ, giá..."
+                aria-label="Nội dung đánh giá trạm"
+                className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600"
+              />
+              <button
+                type="button"
+                disabled={submittingReview}
+                onClick={async () => {
+                  setSubmittingReview(true);
+                  try {
+                    await onSubmitReview(reviewRating, reviewComment);
+                    setReviewComment("");
+                  } finally {
+                    setSubmittingReview(false);
+                  }
+                }}
+                className="rounded-lg bg-slate-900 dark:bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 shrink-0"
+              >
+                Gửi
+              </button>
+            </div>
+          </div>
+        )}
+
+        {reviews.length > 0 && (
+          <div className="space-y-1.5 pt-1">
+            {reviews.slice(0, 4).map((rv) => (
+              <div
+                key={rv.id}
+                className="rounded-lg bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    {rv.authorName}
+                  </span>
+                  <span className="text-amber-500 font-bold">
+                    {"★".repeat(Math.max(1, Math.min(5, rv.rating)))}
+                  </span>
+                </div>
+                {rv.comment && (
+                  <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                    {rv.comment}
+                  </p>
+                )}
               </div>
             ))}
           </div>

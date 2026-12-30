@@ -2,10 +2,13 @@ package com.chargehub.web;
 
 import com.chargehub.domain.AppUser;
 import com.chargehub.domain.Station;
+import com.chargehub.domain.StationReview;
 import com.chargehub.domain.StatusReport;
+import com.chargehub.repository.StationReviewRepository;
 import com.chargehub.service.RateLimitService;
 import com.chargehub.service.StationService;
 import com.chargehub.service.UserAuthService;
+import com.chargehub.sync.GooglePlacesService;
 import com.chargehub.sync.OsmSyncService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -41,8 +44,12 @@ public class StationController {
             Integer initialPorts
     ) {}
 
+    public record StationReviewRequest(int rating, String comment) {}
+
     private final StationService stationService;
     private final OsmSyncService osmSyncService;
+    private final GooglePlacesService googlePlacesService;
+    private final StationReviewRepository stationReviewRepository;
     private final UserAuthService userAuthService;
     private final RateLimitService rateLimitService;
     private final HostAuthController hostAuthController;
@@ -50,12 +57,16 @@ public class StationController {
     public StationController(
             StationService stationService,
             OsmSyncService osmSyncService,
+            GooglePlacesService googlePlacesService,
+            StationReviewRepository stationReviewRepository,
             UserAuthService userAuthService,
             RateLimitService rateLimitService,
             HostAuthController hostAuthController
     ) {
         this.stationService = stationService;
         this.osmSyncService = osmSyncService;
+        this.googlePlacesService = googlePlacesService;
+        this.stationReviewRepository = stationReviewRepository;
         this.userAuthService = userAuthService;
         this.rateLimitService = rateLimitService;
         this.hostAuthController = hostAuthController;
@@ -104,7 +115,35 @@ public class StationController {
 
     @GetMapping("/{id}")
     public Station getById(@PathVariable Long id) {
-        return stationService.resolveAddressIfGeneric(id);
+        Station resolved = stationService.resolveAddressIfGeneric(id);
+        return googlePlacesService.enrichStationOnDemand(resolved);
+    }
+
+    @GetMapping("/{id}/reviews")
+    public List<StationReview> reviews(@PathVariable Long id) {
+        return stationReviewRepository.findTop20ByStationIdOrderByCreatedAtDesc(id);
+    }
+
+    @PostMapping("/{id}/reviews")
+    public StationReview submitReview(
+            @PathVariable Long id,
+            @RequestBody StationReviewRequest req,
+            HttpServletRequest httpReq
+    ) {
+        AppUser user = userAuthService.requireUser(httpReq);
+        rateLimitService.checkLimit("review:" + user.getId(), 10, 300);
+        int clampedRating = Math.max(1, Math.min(5, req != null ? req.rating() : 5));
+        String cleanComment = req != null && req.comment() != null ? req.comment().trim() : "";
+        if (cleanComment.length() > 600) {
+            cleanComment = cleanComment.substring(0, 600);
+        }
+        StationReview review = new StationReview();
+        review.setStationId(id);
+        review.setUserId(user.getId());
+        review.setAuthorName(user.getDisplayName());
+        review.setRating(clampedRating);
+        review.setComment(cleanComment);
+        return stationReviewRepository.save(review);
     }
 
     @GetMapping("/{id}/reports")

@@ -99,6 +99,18 @@ public class Station {
     private Instant lastVerifiedAt;
     private Integer cabinetCapacity;
 
+    private String googlePlaceId;
+    private Double googleRating;
+    private Integer googleReviewCount;
+
+    @Column(columnDefinition = "TEXT")
+    private String photosJson;
+
+    @Column(columnDefinition = "TEXT")
+    private String externalReviewsJson;
+
+    private Instant placesSyncedAt;
+
     @Transient
     private Double distanceKm;
 
@@ -162,6 +174,18 @@ public class Station {
     public void setLastVerifiedAt(Instant lastVerifiedAt) { this.lastVerifiedAt = lastVerifiedAt; }
     public Integer getCabinetCapacity() { return cabinetCapacity; }
     public void setCabinetCapacity(Integer cabinetCapacity) { this.cabinetCapacity = cabinetCapacity; }
+    public String getGooglePlaceId() { return googlePlaceId; }
+    public void setGooglePlaceId(String googlePlaceId) { this.googlePlaceId = googlePlaceId; }
+    public Double getGoogleRating() { return googleRating; }
+    public void setGoogleRating(Double googleRating) { this.googleRating = googleRating; }
+    public Integer getGoogleReviewCount() { return googleReviewCount; }
+    public void setGoogleReviewCount(Integer googleReviewCount) { this.googleReviewCount = googleReviewCount; }
+    public String getPhotosJson() { return photosJson; }
+    public void setPhotosJson(String photosJson) { this.photosJson = photosJson; }
+    public String getExternalReviewsJson() { return externalReviewsJson; }
+    public void setExternalReviewsJson(String externalReviewsJson) { this.externalReviewsJson = externalReviewsJson; }
+    public Instant getPlacesSyncedAt() { return placesSyncedAt; }
+    public void setPlacesSyncedAt(Instant placesSyncedAt) { this.placesSyncedAt = placesSyncedAt; }
     public Double getDistanceKm() { return distanceKm; }
     public void setDistanceKm(Double distanceKm) { this.distanceKm = distanceKm; }
     public Instant getLastReportedAt() { return lastReportedAt; }

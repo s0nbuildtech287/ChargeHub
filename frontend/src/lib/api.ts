@@ -45,6 +45,12 @@ export interface Station {
   verificationStatus?: VerificationStatus;
   sourceUrl?: string;
   lastVerifiedAt?: string;
+  googlePlaceId?: string;
+  googleRating?: number;
+  googleReviewCount?: number;
+  photosJson?: string;
+  externalReviewsJson?: string;
+  placesSyncedAt?: string;
   distanceKm?: number;
   lastReportedAt?: string;
   createdAt?: string;
@@ -73,6 +79,23 @@ export interface RouteResponse {
   provider: string;
   coordinates: [number, number][];
   steps: RouteStep[];
+}
+
+export interface StationReviewItem {
+  id: number;
+  stationId: number;
+  userId: number;
+  authorName: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+}
+
+export interface ExternalReviewItem {
+  author: string;
+  rating: number;
+  text: string;
+  relativeTime?: string;
 }
 
 export interface StatusReport {
@@ -300,6 +323,16 @@ export const api = {
     payload: { status: CrowdStatus; note?: string; reporterPhone?: string }
   ) =>
     request<StatusReport>(`/stations/${stationId}/reports`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getReviews: (stationId: number) =>
+    request<StationReviewItem[]>(`/stations/${stationId}/reviews`),
+  submitReview: (
+    stationId: number,
+    payload: { rating: number; comment?: string }
+  ) =>
+    request<StationReviewItem>(`/stations/${stationId}/reviews`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),

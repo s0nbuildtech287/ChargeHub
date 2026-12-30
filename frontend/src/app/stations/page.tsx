@@ -37,6 +37,7 @@ import {
   formatVnd,
   RouteResponse,
   Station,
+  StationReviewItem,
   StatusReport,
 } from "@/lib/api";
 
@@ -136,6 +137,7 @@ function StationsContent() {
   } | null>(null);
   const [mobileTab, setMobileTab] = useState<"map" | "list">("map");
   const [reports, setReports] = useState<StatusReport[]>([]);
+  const [reviews, setReviews] = useState<StationReviewItem[]>([]);
   const [reportNote, setReportNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
@@ -330,28 +332,29 @@ function StationsContent() {
   }, [fetchStations]);
 
   const selectedId = selected?.id ?? null;
-  const selectedIsOsm = selected?.address.includes("(OpenStreetMap)") ?? false;
 
   useEffect(() => {
     if (!selectedId) return;
-    if (selectedIsOsm) {
-      api
-        .getStation(selectedId)
-        .then((resolved) => {
-          setSelected((prev) =>
-            prev && prev.id === selectedId ? resolved : prev
-          );
-          setStations((prev) =>
-            prev.map((s) => (s.id === selectedId ? resolved : s))
-          );
-        })
-        .catch(() => {});
-    }
+    api
+      .getStation(selectedId)
+      .then((resolved) => {
+        setSelected((prev) =>
+          prev && prev.id === selectedId ? resolved : prev
+        );
+        setStations((prev) =>
+          prev.map((s) => (s.id === selectedId ? resolved : s))
+        );
+      })
+      .catch(() => {});
     api
       .getReports(selectedId)
       .then(setReports)
       .catch(() => setReports([]));
-  }, [selectedId, selectedIsOsm]);
+    api
+      .getReviews(selectedId)
+      .then(setReviews)
+      .catch(() => setReviews([]));
+  }, [selectedId]);
 
   const effectiveFavorites = Boolean(user) && onlyFavorites;
 
@@ -737,6 +740,24 @@ function StationsContent() {
                 void handleRequestRoute(selected, mode);
               }}
               onClearRoute={() => setActiveRoute(null)}
+              reviews={reviews}
+              onSubmitReview={(rating, comment) => {
+                const targetId = selected.id;
+                requireAuth(async () => {
+                  try {
+                    const created = await api.submitReview(targetId, {
+                      rating,
+                      comment,
+                    });
+                    setReviews((prev) => [created, ...prev]);
+                    showNotice("Đã gửi đánh giá trạm sạc");
+                  } catch (err) {
+                    showNotice(
+                      err instanceof Error ? err.message : "Gửi đánh giá thất bại"
+                    );
+                  }
+                });
+              }}
             />
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
