@@ -21,6 +21,11 @@ import {
 } from "lucide-react";
 import { ReportStationModal } from "@/components/stations/ReportStationModal";
 import { StationDetailPanel } from "@/components/stations/StationDetailPanel";
+import {
+  ParsedVoiceIntent,
+  speakVietnamese,
+  VoiceSearchButton,
+} from "@/components/stations/VoiceSearchButton";
 import { useAuth } from "@/components/AuthProvider";
 import {
   facilityBadge,
@@ -127,6 +132,8 @@ function StationsContent() {
   const [radiusKm, setRadiusKm] = useState<number>(5);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const pendingVoiceRef = useRef<ParsedVoiceIntent | null>(null);
 
   const [stations, setStations] = useState<Station[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(40);
@@ -443,6 +450,75 @@ function StationsContent() {
     [userLocation, city, showNotice]
   );
 
+  const handleVoiceCommand = useCallback(
+    (intent: ParsedVoiceIntent) => {
+      pendingVoiceRef.current = intent;
+      if (intent.serviceFilter) {
+        setServiceFilter(intent.serviceFilter);
+      }
+      if (intent.radiusKm) {
+        setRadiusKm(intent.radiusKm);
+      }
+      if (intent.city) {
+        setCity(intent.city);
+      }
+      if (intent.nearby) {
+        setQuery("");
+        setDebouncedQuery("");
+        setViewportBounds(null);
+        requestNearbyLocation();
+      } else if (intent.query) {
+        setUserLocation(null);
+        setNearbyError(null);
+        setViewportBounds(null);
+        setQuery(intent.query);
+        setDebouncedQuery(intent.query);
+      } else if (intent.city) {
+        setUserLocation(null);
+        setNearbyError(null);
+        setViewportBounds(null);
+        setQuery("");
+        setDebouncedQuery("");
+      }
+    },
+    [requestNearbyLocation]
+  );
+
+  useEffect(() => {
+    if (loading || !pendingVoiceRef.current) return;
+    const intent = pendingVoiceRef.current;
+    pendingVoiceRef.current = null;
+
+    const timer = setTimeout(() => {
+      const list = displayedStations;
+      if (list.length === 0) {
+        const msg = "Không tìm thấy trạm phù hợp với yêu cầu giọng nói.";
+        showNotice(msg);
+        if (!voiceMuted) speakVietnamese(msg);
+        return;
+      }
+
+      const top = list[0];
+      setSelected(top);
+      if (intent.autoRoute) {
+        void handleRequestRoute(
+          top,
+          vehicleFilter === "SCOOTER" ? "SCOOTER" : "CAR"
+        );
+      }
+
+      const title = formatStationTitle(top);
+      const distPart =
+        typeof top.distanceKm === "number"
+          ? `, cách bạn ${top.distanceKm.toFixed(1)} ki lô mét`
+          : "";
+      const msg = `Có ${list.length} trạm phù hợp. Gần nhất là ${title}${distPart}.`;
+      showNotice(msg);
+      if (!voiceMuted) speakVietnamese(msg);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loading, displayedStations, voiceMuted, vehicleFilter, handleRequestRoute, showNotice]);
+
   const handleReportStatus = (status: CrowdStatus) => {
     if (!selected) return;
     const targetStationId = selected.id;
@@ -560,6 +636,12 @@ function StationsContent() {
                 </button>
               )}
             </div>
+
+            <VoiceSearchButton
+              onCommand={handleVoiceCommand}
+              voiceMuted={voiceMuted}
+              onToggleMute={() => setVoiceMuted((v) => !v)}
+            />
 
             <button
               type="button"
