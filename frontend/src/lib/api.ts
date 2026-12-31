@@ -200,6 +200,7 @@ export interface EvModel {
   releaseYear: number;
   summary: string;
   highlights: string;
+  imageUrl?: string | null;
   variants: EvVariant[];
 }
 

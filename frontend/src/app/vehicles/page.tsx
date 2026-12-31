@@ -45,7 +45,7 @@ function VehiclesContent() {
     searchParams.get("type") || "ALL"
   );
   const [brandSlug, setBrandSlug] = useState<string>(
-    searchParams.get("brand") || "ALL"
+    searchParams.get("brand") || "vinfast"
   );
   const [maxPrice, setMaxPrice] = useState<string>("");
   const [minRange, setMinRange] = useState<number>(0);
@@ -100,7 +100,7 @@ function VehiclesContent() {
 
   const resetFilters = () => {
     setVehicleType("ALL");
-    setBrandSlug("ALL");
+    setBrandSlug("vinfast");
     setMaxPrice("");
     setMinRange(0);
     setQuery("");
@@ -108,7 +108,7 @@ function VehiclesContent() {
 
   const hasFilters =
     vehicleType !== "ALL" ||
-    brandSlug !== "ALL" ||
+    brandSlug !== "vinfast" ||
     maxPrice !== "" ||
     minRange > 0 ||
     query !== "";
@@ -129,10 +129,10 @@ function VehiclesContent() {
               Danh mục xe điện xác thực tại Việt Nam
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
-              Khám phá Ô tô &amp; Xe máy điện
+              Hệ sinh thái Ô tô &amp; Xe máy điện VinFast
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-              Thông số kỹ thuật, giá tham khảo kèm nguồn công bố chính hãng và trạm sạc tương thích.
+              Đầy đủ các dòng xe điện VinFast từ thế hệ đầu đến mới nhất kèm hình ảnh, thông số và trạm sạc V-Green.
             </p>
           </div>
           <div className="flex items-center gap-3 self-start md:self-auto">
@@ -254,35 +254,23 @@ function VehiclesContent() {
             </select>
           </div>
 
-          {/* Brands */}
+          {/* Brands (Focused on VinFast) */}
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Thương hiệu
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button
-                onClick={() => setBrandSlug("ALL")}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-                  brandSlug === "ALL"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-emerald-50 dark:bg-slate-800 text-emerald-700 dark:text-slate-300 hover:bg-emerald-100"
-                }`}
-              >
-                Mọi hãng
-              </button>
-              {brands.map((b) => (
-                <button
-                  key={b.slug}
-                  onClick={() => setBrandSlug(b.slug)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
-                    brandSlug === b.slug
-                      ? "bg-emerald-600 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  {b.name}
-                </button>
-              ))}
+              {brands
+                .filter((b) => b.slug === "vinfast")
+                .map((b) => (
+                  <button
+                    key={b.slug}
+                    onClick={() => setBrandSlug(b.slug)}
+                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-600 text-white"
+                  >
+                    {b.name} (Chính hãng)
+                  </button>
+                ))}
             </div>
           </div>
         </aside>
@@ -355,6 +343,25 @@ function VehiclesContent() {
                     }`}
                   >
                     <div>
+                      {model.imageUrl && (
+                        <Link
+                          href={`/vehicles/${model.slug}`}
+                          className="block mb-3.5 overflow-hidden rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 relative aspect-[16/10]"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={model.imageUrl}
+                            alt={model.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                          />
+                          {model.releaseYear > 0 && (
+                            <span className="absolute top-2 right-2 rounded-md bg-slate-950/75 backdrop-blur-xs px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                              {model.releaseYear}
+                            </span>
+                          )}
+                        </Link>
+                      )}
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
                           <span className="px-2.5 py-0.5 rounded-md bg-slate-900 dark:bg-slate-800 text-white text-[11px] font-bold">

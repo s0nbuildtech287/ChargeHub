@@ -117,25 +117,35 @@ function VehicleDetailContent() {
             </span>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-50 tracking-tight">
                 {model.name}
               </h1>
-              <p className="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
                 {model.summary}
               </p>
+              {variants[0] && (
+                <div className="mt-4">
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Giá tham khảo từ
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400">
+                    {variants[0].priceVnd > 0
+                      ? formatTrieu(variants[0].priceVnd)
+                      : "Tham khảo hãng"}
+                  </div>
+                </div>
+              )}
             </div>
-            {variants[0] && (
-              <div className="md:text-right shrink-0">
-                <div className="text-xs font-medium text-slate-500">
-                  Giá tham khảo từ
-                </div>
-                <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700">
-                  {variants[0].priceVnd > 0
-                    ? formatTrieu(variants[0].priceVnd)
-                    : "Tham khảo hãng"}
-                </div>
+            {model.imageUrl && (
+              <div className="w-full md:w-80 lg:w-96 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 aspect-[16/10]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={model.imageUrl}
+                  alt={model.name}
+                  className="h-full w-full object-cover"
+                />
               </div>
             )}
           </div>

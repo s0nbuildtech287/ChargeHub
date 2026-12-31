@@ -35,6 +35,7 @@ public class EvModel {
     private int releaseYear;
     private String summary;
     private String highlights;
+    private String imageUrl;
 
     @OneToMany(mappedBy = "model", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<EvVariant> variants = new ArrayList<>();
@@ -57,6 +58,8 @@ public class EvModel {
     public void setSummary(String summary) { this.summary = summary; }
     public String getHighlights() { return highlights; }
     public void setHighlights(String highlights) { this.highlights = highlights; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public List<EvVariant> getVariants() { return variants; }
     public void setVariants(List<EvVariant> variants) { this.variants = variants; }
 }

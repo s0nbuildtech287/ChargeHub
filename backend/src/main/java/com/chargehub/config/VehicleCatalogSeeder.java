@@ -9,6 +9,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Seeds verified EV catalog specifications (VinFast, BYD, Dat Bike) with official source URLs & verification dates.
@@ -28,6 +29,11 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // Remove duplicate OpenEV VinFast entries so curated Vietnamese catalog is clean
+        for (String dupSlug : List.of("vf_3", "vf_5", "vf_6", "vf_7", "vf_8", "vf_9", "vf_e34")) {
+            modelRepository.findBySlug(dupSlug).ifPresent(modelRepository::delete);
+        }
+
         EvBrand vinfast = saveBrand("vinfast", "VinFast", "Việt Nam");
         EvBrand byd = saveBrand("byd", "BYD", "Trung Quốc");
         EvBrand datbike = saveBrand("dat-bike", "Dat Bike", "Việt Nam");
@@ -39,26 +45,37 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         EvBrand honda = saveBrand("honda", "Honda", "Nhật Bản");
         EvBrand selex = saveBrand("selex", "Selex", "Việt Nam");
 
-        // VinFast Cars
+        // VinFast Cars (full lineup from 2021 to 2026)
+        saveModel("vf-e34", "VinFast VF e34", vinfast, EvModel.VehicleType.CAR, "SUV hạng C", 2021,
+                "Mẫu ô tô điện đầu tiên của VinFast tại Việt Nam, mở đầu kỷ nguyên xe điện quốc dân.",
+                "Pin 42 kWh | Quãng đường ~318.6 km (NEDC) | Sạc nhanh DC ~27 phút",
+                "/images/vehicles/vf-e34.jpg",
+                List.of(variant("VF e34 (Kèm pin)", 710_000_000L, 42.0, 319, 110.0,
+                        "~27 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi/vf-e34")));
+
         saveModel("vf-3", "VinFast VF 3", vinfast, EvModel.VehicleType.CAR, "Mini SUV đô thị", 2025,
                 "Mẫu xe điện cỡ nhỏ bán chạy hàng đầu cho nhu cầu đi phố hằng ngày.",
                 "Nhỏ gọn dễ luồn lách | Pin LFP 18.64 kWh | Sạc nhanh DC ~36 phút (10-70%)",
-                List.of(variant("VF 3 (Kèm pin)", 296_000_000L, 18.64, 215, 32.0,
+                "/images/vehicles/vf-3.jpg",
+                List.of(variant("VF 3 (Kèm pin)", 299_000_000L, 18.64, 215, 32.0,
                         "~36 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
                         "https://vinfastauto.com/vn_vi/vf-3")));
 
         saveModel("vf-5", "VinFast VF 5", vinfast, EvModel.VehicleType.CAR, "SUV hạng A", 2025,
                 "SUV đô thị hạng A được đông đảo tài xế dịch vụ Xanh SM và gia đình trẻ lựa chọn.",
                 "Pin LFP 37.23 kWh | Quãng đường ~326 km (NEDC) | Chi phí vận hành thấp",
-                List.of(variant("VF 5 Plus (Kèm pin)", 496_000_000L, 37.23, 326, 100.0,
+                "/images/vehicles/vf-5.jpg",
+                List.of(variant("VF 5 Plus (Kèm pin)", 529_000_000L, 37.23, 326, 100.0,
                         "~30 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
                         "https://vinfastauto.com/vn_vi/vf-5-plus")));
 
         saveModel("vf-6", "VinFast VF 6", vinfast, EvModel.VehicleType.CAR, "SUV hạng B", 2025,
                 "SUV cỡ B cân bằng giữa không gian gia đình và khả năng đi liên tỉnh.",
                 "Pin 59.6 kWh | Tầm hoạt động 399–480 km | Hỗ trợ ADAS trên bản Plus",
+                "/images/vehicles/vf-6.jpg",
                 List.of(
-                        variant("VF 6 Eco", 646_000_000L, 59.6, 399, 130.0,
+                        variant("VF 6 Eco", 689_000_000L, 59.6, 399, 130.0,
                                 "~25 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
                                 "https://vinfastauto.com/vn_vi/vf-6"),
                         variant("VF 6 Plus", 749_000_000L, 59.6, 480, 150.0,
@@ -130,17 +147,24 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                 ));
 
         // E-Scooters: VinFast & Dat Bike
-        saveModel("vinfast-evo200", "VinFast Evo200", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2025,
+        saveModel("vinfast-evo200", "VinFast Evo200", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2022,
                 "Xe máy điện gọn nhẹ, tiết kiệm cho sinh viên và đi làm nội đô.",
-                "Pin LFP 3.5 kWh | Quãng đường tới 200 km | Sạc ổ cắm 220V dân dụng",
-                List.of(variant("Evo200 (Kèm pin)", 22_000_000L, 3.5, 200, 1.5,
-                        "~4–10 giờ (AC 220V)", "Ổ cắm 220V / Bộ sạc VinFast", "LFP", "ChargeHub QR + Sạc tại nhà",
-                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+                "Pin LFP 3.5 kWh | Quãng đường tới 205 km | Sạc ổ cắm 220V dân dụng",
+                "/images/vehicles/vinfast-evo200.jpg",
+                List.of(
+                        variant("Evo200 (Kèm pin)", 22_000_000L, 3.5, 203, 1.5,
+                                "~4–10 giờ (AC 220V)", "Ổ cắm 220V / Bộ sạc VinFast", "LFP", "ChargeHub QR + Sạc tại nhà",
+                                "https://vinfastauto.com/vn_vi/xe-may-dien"),
+                        variant("Evo200 Lite (49 km/h)", 22_000_000L, 3.5, 205, 1.5,
+                                "~4–10 giờ (AC 220V)", "Ổ cắm 220V / Bộ sạc VinFast", "LFP", "ChargeHub QR + Sạc tại nhà",
+                                "https://vinfastauto.com/vn_vi/xe-may-dien")
+                ));
 
-        saveModel("vinfast-feliz-s", "VinFast Feliz S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+        saveModel("vinfast-feliz-s", "VinFast Feliz S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2022,
                 "Xe máy điện gầm cao, cốp rộng được tài xế công nghệ sử dụng phổ biến.",
-                "Pin LFP 3.5 kWh | Quãng đường ~134 km | Chống nước IP67",
-                List.of(variant("Feliz S / Neo", 26_000_000L, 3.5, 134, 1.8,
+                "Pin LFP 3.5 kWh | Quãng đường ~198 km | Chống nước IP67",
+                "/images/vehicles/feliz.jpg",
+                List.of(variant("Feliz S (Kèm pin)", 27_000_000L, 3.5, 198, 1.8,
                         "~6 giờ (AC 220V)", "Ổ cắm 220V / Bộ sạc VinFast", "LFP", "ChargeHub QR + Sạc tại nhà",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
 
@@ -159,24 +183,51 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                                 "https://dat.bike")
                 ));
 
-        // Additional Vietnam VinFast Cars
+        // Additional Vietnam VinFast Cars (Green Series & EC Van)
         saveModel("minio-green", "VinFast Minio Green", vinfast, EvModel.VehicleType.CAR, "Mini đô thị dịch vụ", 2025,
                 "Xe điện 4 chỗ siêu nhỏ gọn tối ưu cho di chuyển nội đô và kinh doanh vận tải.",
-                "Kích thước nhỏ gọn | Tầm chạy ~210 km | Chi phí đầu tư thấp",
-                List.of(variant("Minio Green", 269_000_000L, 18.0, 210, 20.0,
+                "Kích thước nhỏ gọn | Tầm chạy ~170 km | Chi phí đầu tư thấp",
+                "/images/vehicles/minio-green.jpg",
+                List.of(variant("Minio Green", 269_000_000L, 15.2, 170, 20.0,
                         "~35 phút DC", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("herio-green", "VinFast Herio Green", vinfast, EvModel.VehicleType.CAR, "SUV hạng A dịch vụ", 2025,
+                "Phiên bản tối ưu cho kinh doanh dịch vụ vận tải từ nền tảng VF 5.",
+                "Pin LFP 37.23 kWh | Quãng đường ~326 km | Phù hợp chạy Xanh SM",
+                "/images/vehicles/herio-green.jpg",
+                List.of(variant("Herio Green", 499_000_000L, 37.23, 326, 100.0,
+                        "~33 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("nerio-green", "VinFast Nerio Green", vinfast, EvModel.VehicleType.CAR, "SUV hạng C dịch vụ", 2025,
+                "Mẫu SUV hạng C phát triển từ VF e34 chuyên biệt cho dịch vụ vận tải cao cấp.",
+                "Pin 42 kWh | Quãng đường ~318.6 km | Khoang sau rộng rãi",
+                "/images/vehicles/vf-e34.jpg",
+                List.of(variant("Nerio Green", 668_000_000L, 42.0, 319, 110.0,
+                        "~27 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
                         "https://vinfastauto.com/vn_vi")));
 
         saveModel("limo-green", "VinFast Limo Green", vinfast, EvModel.VehicleType.CAR, "MPV 7 chỗ dịch vụ", 2025,
                 "MPV thuần điện 7 chỗ dành cho gia đình đông người và vận tải hành khách.",
                 "Công suất 150 kW | Quãng đường ~450 km | Không gian 7 chỗ rộng rãi",
-                List.of(variant("Limo Green", 699_000_000L, 60.1, 450, 150.0,
+                "/images/vehicles/limo-green.jpg",
+                List.of(variant("Limo Green", 749_000_000L, 60.13, 450, 150.0,
                         "~30 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("vinfast-ec_van", "VinFast EC Van", vinfast, EvModel.VehicleType.CAR, "Xe tải van điện", 2025,
+                "Xe tải van thuần điện chở hàng nội đô, tải trọng trên 600 kg, di chuyển 24/24 trong phố.",
+                "Pin 17 kWh | Quãng đường ~150 km | Tải trọng >600 kg",
+                "/images/vehicles/vinfast-ec_van.jpg",
+                List.of(variant("EC Van (Kèm pin)", 285_000_000L, 17.0, 150, 30.0,
+                        "~42 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
                         "https://vinfastauto.com/vn_vi")));
 
         saveModel("vf-7", "VinFast VF 7", vinfast, EvModel.VehicleType.CAR, "SUV hạng C", 2025,
                 "Crossover điện hạng C phong cách thể thao với tùy chọn dẫn động AWD 349 mã lực.",
                 "Pin 59.6–75.3 kWh | Tầm chạy 375–431 km | Bản Plus 2 cầu 260 kW",
+                "/images/vehicles/vf-7.jpg",
                 List.of(
                         variant("VF 7 Eco", 740_000_000L, 59.6, 375, 130.0,
                                 "~25 phút DC (10-70%)", "CCS2", "LFP", "V-Green (17.500+ điểm)",
@@ -189,6 +240,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vf-8", "VinFast VF 8", vinfast, EvModel.VehicleType.CAR, "SUV hạng D", 2025,
                 "SUV điện hạng D dẫn động 4 bánh toàn thời gian AWD phục vụ gia đình và doanh nhân.",
                 "Pin 87.7 kWh | Tầm chạy 420–471 km | Dẫn động AWD 260–300 kW",
+                "/images/vehicles/vf-8.jpg",
                 List.of(
                         variant("VF 8 Eco", 898_000_000L, 87.7, 471, 260.0,
                                 "~31 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
@@ -201,6 +253,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vf-9", "VinFast VF 9", vinfast, EvModel.VehicleType.CAR, "SUV hạng E", 2025,
                 "SUV điện cỡ lớn 6–7 chỗ đầu bảng với tầm hoạt động tới 626 km.",
                 "Pin 123 kWh | Tầm chạy tới 626 km | Công suất 300 kW AWD",
+                "/images/vehicles/vf-9.jpg",
                 List.of(
                         variant("VF 9 Eco", 1_348_000_000L, 123.0, 626, 300.0,
                                 "~35 phút DC (10-70%)", "CCS2", "Lithium-ion", "V-Green (17.500+ điểm)",
@@ -210,24 +263,88 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                                 "https://vinfastauto.com/vn_vi/vf-9")
                 ));
 
-        // Additional VinFast E-Scooters
-        saveModel("klara-s", "VinFast Klara S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
+        // Historical & Current VinFast E-Scooters (2018 -> 2026)
+        saveModel("klara-2018", "VinFast Klara (2018)", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện đời đầu", 2018,
+                "Mẫu xe máy điện đầu tiên của VinFast ra mắt năm 2018 với 2 bản ắc-quy chì (A2) và Lithium (A1).",
+                "Chống nước IP57 | Quãng đường ~80 km | Mở đầu hệ sinh thái xe máy điện VinFast",
+                "/images/vehicles/klara-2018.jpg",
+                List.of(
+                        variant("Klara A2 (Ắc-quy chì)", 34_000_000L, 1.2, 80, 1.2,
+                                "~8–12 giờ (220V)", "220V Dân dụng", "Ắc quy chì", "ChargeHub QR + Ổ 220V",
+                                "https://vinfastauto.com/vn_vi"),
+                        variant("Klara A1 (Lithium-ion)", 50_000_000L, 1.26, 80, 1.2,
+                                "~4–7 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                                "https://vinfastauto.com/vn_vi")
+                ));
+
+        saveModel("impes", "VinFast Impes", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện thể thao", 2019,
+                "Xe máy điện gọn nhẹ ra mắt 2019 dành cho giới trẻ và học sinh, dùng pin Lithium tháo rời.",
+                "Tốc độ 49 km/h | Quãng đường ~68 km | Động cơ Bosch 1.200W",
+                "/images/vehicles/impes.jpg",
+                List.of(variant("Impes (Pin Lithium)", 14_900_000L, 1.1, 68, 1.2,
+                        "~4.8 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("ludo", "VinFast Ludo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện học sinh", 2019,
+                "Mẫu xe máy điện nhỏ gọn ra mắt cùng Impes 2019, phù hợp đi học và đi phố ngắn.",
+                "Tốc độ 35 km/h | Quãng đường ~75 km | Trọng lượng nhẹ dễ điều khiển",
+                "/images/vehicles/ludo.jpg",
+                List.of(variant("Ludo (Pin Lithium)", 12_900_000L, 1.1, 75, 0.5,
+                        "~4.8 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("feliz", "VinFast Feliz (2021)", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2021,
+                "Thế hệ Feliz đầu tiên dùng ắc-quy chì, cốp 20 lít và khoảng sáng gầm cao.",
+                "Tốc độ 60 km/h | Quãng đường ~90 km | Chống nước IP67",
+                "/images/vehicles/feliz.jpg",
+                List.of(variant("Feliz (Ắc-quy chì)", 24_900_000L, 1.44, 90, 1.2,
+                        "~8–10 giờ (220V)", "220V Dân dụng", "Ắc quy chì", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("tempest", "VinFast Tempest", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2021,
+                "Mẫu xe máy điện ắc-quy chì ra mắt 2021 hướng tới học sinh, sinh viên với giá dễ tiếp cận.",
+                "Tốc độ 49 km/h | Quãng đường ~80 km | Động cơ 1.600W",
+                "/images/vehicles/tempest.jpg",
+                List.of(variant("Tempest", 19_250_000L, 1.44, 80, 1.6,
+                        "~10 giờ (220V)", "220V Dân dụng", "Ắc quy chì", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("theon", "VinFast Theon (2021)", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2021,
+                "Flagship xe máy điện thế hệ đầu với 2 pack pin Lithium, phanh ABS 2 kênh và PAAK.",
+                "Tốc độ 90 km/h | Quãng đường ~101 km | Động cơ đặt giữa 7.100W",
+                "/images/vehicles/theon.jpg",
+                List.of(variant("Theon (2021)", 63_900_000L, 2.4, 101, 7.1,
+                        "~5.5 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("vento", "VinFast Vento (2022)", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2022,
+                "Thế hệ Vento đầu tiên dùng 2 pin Lithium đặt dưới sàn, công nghệ PAAK không cần chìa khóa.",
+                "Tốc độ 80 km/h | Quãng đường ~110 km | Phanh ABS trước",
+                "/images/vehicles/vento.jpg",
+                List.of(variant("Vento (2022)", 56_350_000L, 2.4, 110, 4.0,
+                        "~5.5 giờ (220V)", "220V Dân dụng", "Lithium-ion", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi")));
+
+        saveModel("klara-s", "VinFast Klara S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2022,
                 "Thiết kế thanh lịch phong cách Ý, cốp rộng và pin LFP chống nước IP67.",
-                "Quãng đường ~194 km | Tốc độ 78 km/h | Cốp 23–36 lít",
-                List.of(variant("Klara S (2025)", 35_000_000L, 3.5, 194, 3.0,
+                "Quãng đường ~194 km | Tốc độ 78 km/h | Cốp 23 lít",
+                "/images/vehicles/klara-2018.jpg",
+                List.of(variant("Klara S (2022 LFP)", 35_000_000L, 3.5, 194, 3.0,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi")));
 
-        saveModel("vento-s", "VinFast Vento S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2025,
-                "Động cơ đặt giữa 3.000W kết hợp phanh ABS an toàn ở tốc độ cao.",
+        saveModel("vento-s", "VinFast Vento S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2022,
+                "Động cơ đặt giữa 5.200W kết hợp phanh ABS an toàn ở tốc độ cao.",
                 "Tốc độ 89 km/h | Quãng đường ~160 km | Phanh ABS bánh trước",
-                List.of(variant("Vento S", 49_900_000L, 3.5, 160, 5.2,
+                "/images/vehicles/vento-s.jpg",
+                List.of(variant("Vento S", 50_000_000L, 3.5, 160, 5.2,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi")));
 
-        saveModel("theon-s", "VinFast Theon S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện hiệu suất cao", 2025,
+        saveModel("theon-s", "VinFast Theon S", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện hiệu suất cao", 2022,
                 "Mẫu xe máy điện đầu bảng của VinFast với công suất 7.100W và phanh ABS 2 kênh.",
                 "Tốc độ 99 km/h | Quãng đường ~150 km | Phanh ABS trước sau",
+                "/images/vehicles/theon.jpg",
                 List.of(variant("Theon S", 63_000_000L, 3.5, 150, 7.1,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi")));
@@ -308,6 +425,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vinfast-evo-grand", "VinFast Evo Grand / Lite / Max", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện pin kép", 2026,
                 "Dòng xe máy điện pin LFP cốp rộng 35 lít, hỗ trợ lắp 2 pin cho tầm hoạt động tới 262 km.",
                 "Pin kép LFP | Quãng đường tới 262 km | Cốp 35 lít & chống nước IP67",
+                "/images/vehicles/vinfast-evo-grand.png",
                 List.of(
                         variant("Evo Grand Lite (48 km/h)", 14_500_000L, 1.2, 70, 1.8,
                                 "~4–6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
@@ -320,9 +438,18 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
                                 "https://vinfastauto.com/vn_vi/xe-may-dien")
                 ));
 
+        saveModel("evo-neo", "VinFast Evo Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2025,
+                "Phiên bản nâng cấp Evo với pin LFP 2.0 kWh tối ưu chi phí cho di chuyển đô thị.",
+                "Tốc độ 60 km/h | Quãng đường ~117 km | Pin LFP 2.0 kWh",
+                "/images/vehicles/vinfast-evo200.jpg",
+                List.of(variant("Evo Neo (Kèm pin)", 17_800_000L, 2.0, 117, 2.4,
+                        "~5.5 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
         saveModel("vinfast-motio", "VinFast Motio", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện học sinh", 2025,
                 "Xe máy điện nhỏ gọn không cần bằng lái, thiết kế trẻ trung cho học sinh, sinh viên.",
                 "Không cần bằng lái (49 km/h) | Quãng đường ~82 km | Cốp 22 lít",
+                "/images/vehicles/vinfast-motio.webp",
                 List.of(variant("Motio (Kèm ắc quy)", 12_000_000L, 1.26, 82, 1.5,
                         "8–10 giờ (220V)", "220V Dân dụng", "Ắc quy chì", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
@@ -330,6 +457,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vinfast-flazz", "VinFast Flazz", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện phổ thông", 2026,
                 "Xe máy điện nhẹ chỉ 72 kg dùng pin LFP hỗ trợ mở rộng 2 pin.",
                 "Trọng lượng nhẹ 72 kg | Tầm chạy 70–135 km | Pin LFP 1.2 kWh",
+                "/images/vehicles/vinfast-flazz.png",
                 List.of(variant("Flazz (1 pin LFP)", 14_900_000L, 1.2, 70, 1.1,
                         "~5 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
@@ -337,6 +465,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vinfast-feliz-neo", "VinFast Feliz Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
                 "Phiên bản nâng cấp dòng Feliz với pin LFP 2.0 kWh chống nước IP67.",
                 "Tốc độ 60 km/h | Quãng đường ~114 km | Cốp 21 lít",
+                "/images/vehicles/feliz.jpg",
                 List.of(variant("Feliz Neo (Kèm pin)", 22_400_000L, 2.0, 114, 2.5,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
@@ -344,13 +473,23 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         saveModel("vinfast-klara-neo", "VinFast Klara Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện tầm trung", 2025,
                 "Kiểu dáng scooter châu Âu thanh lịch kết hợp pin LFP 2.0 kWh.",
                 "Tốc độ 60 km/h | Quãng đường ~112 km | Cốp 22 lít",
+                "/images/vehicles/klara-2018.jpg",
                 List.of(variant("Klara Neo (Kèm pin)", 28_800_000L, 2.0, 112, 2.5,
+                        "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
+                        "https://vinfastauto.com/vn_vi/xe-may-dien")));
+
+        saveModel("vento-neo", "VinFast Vento Neo", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện cao cấp", 2025,
+                "Phiên bản Vento dùng pin LFP 3.5 kWh cho tầm hoạt động tới 194 km mỗi lần sạc.",
+                "Tốc độ 78 km/h | Quãng đường ~194 km | Pin LFP 3.5 kWh",
+                "/images/vehicles/vento-s.jpg",
+                List.of(variant("Vento Neo (Kèm pin)", 32_000_000L, 3.5, 194, 3.2,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
 
         saveModel("vinfast-vero-x", "VinFast Vero X", vinfast, EvModel.VehicleType.SCOOTER, "Xe máy điện pin kép", 2026,
                 "Xe tay ga điện phong cách góc cạnh, hỗ trợ 2 pin LFP cho hành trình tới 262 km.",
                 "Hỗ trợ pin kép tới 262 km | Tốc độ 70 km/h | Phanh đĩa trước",
+                "/images/vehicles/vinfast-evo-grand.png",
                 List.of(variant("Vero X (1 pin 2.4 kWh)", 34_900_000L, 2.4, 134, 2.25,
                         "~6 giờ (220V)", "220V Dân dụng", "LFP", "ChargeHub QR + Ổ 220V",
                         "https://vinfastauto.com/vn_vi/xe-may-dien")));
@@ -410,7 +549,22 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
             String slug, String name, EvBrand brand, EvModel.VehicleType type,
             String segment, int year, String summary, String highlights, List<EvVariant> variants
     ) {
-        if (modelRepository.findBySlug(slug).isPresent()) return;
+        saveModel(slug, name, brand, type, segment, year, summary, highlights, null, variants);
+    }
+
+    private void saveModel(
+            String slug, String name, EvBrand brand, EvModel.VehicleType type,
+            String segment, int year, String summary, String highlights, String imageUrl, List<EvVariant> variants
+    ) {
+        Optional<EvModel> existing = modelRepository.findBySlug(slug);
+        if (existing.isPresent()) {
+            EvModel m = existing.get();
+            if (imageUrl != null && !imageUrl.isBlank()) {
+                m.setImageUrl(imageUrl);
+                modelRepository.save(m);
+            }
+            return;
+        }
         EvModel model = new EvModel();
         model.setSlug(slug);
         model.setName(name);
@@ -420,6 +574,7 @@ public class VehicleCatalogSeeder implements CommandLineRunner {
         model.setReleaseYear(year);
         model.setSummary(summary);
         model.setHighlights(highlights);
+        model.setImageUrl(imageUrl);
         for (EvVariant v : variants) {
             v.setModel(model);
             model.getVariants().add(v);
