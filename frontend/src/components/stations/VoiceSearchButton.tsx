@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { api } from "@/lib/api";
 
 export interface ParsedVoiceIntent {
   rawTranscript: string;
@@ -61,7 +62,7 @@ export function parseVoiceCommand(transcript: string): ParsedVoiceIntent {
 
   // Extract remaining meaningful location/street keywords
   const cleaned = lower
-    .replace(/(tìm kiếm|tìm|cho tôi|giúp tôi|kiểm tra|xem|mở)/gi, " ")
+    .replace(/(tìm kiếm|tìm|kiếm|cho tao|cho mình|cho tôi|giúp tôi|giùm|nhé|nha|với|đi|ạ|kiểm tra|xem|mở|ở đâu)/gi, " ")
     .replace(/(trạm sạc|điểm sạc|trụ sạc|tủ đổi pin|trạm đổi pin|trạm)/gi, " ")
     .replace(/(ô tô điện|ô tô|xe hơi|xe máy điện|xe máy|vinfast|v-green|v green)/gi, " ")
     .replace(/(gần đây|gần tôi|gần nhất|quanh đây|xung quanh|đang hoạt động|còn trống)/gi, " ")
@@ -124,6 +125,7 @@ export function VoiceSearchButton({
   onToggleMute,
 }: VoiceSearchButtonProps) {
   const [listening, setListening] = useState(false);
+  const [processingAi, setProcessingAi] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const recRef = useRef<SpeechRecInstance | null>(null);
@@ -182,7 +184,26 @@ export function VoiceSearchButton({
         latestTranscriptRef.current = clean;
         setTranscript(clean);
         if (isFinal && clean) {
-          onCommand(parseVoiceCommand(clean));
+          setProcessingAi(true);
+          api
+            .parseVoiceIntent(clean)
+            .then((aiIntent) => {
+              onCommand({
+                rawTranscript: aiIntent.rawTranscript || clean,
+                serviceFilter: aiIntent.serviceFilter,
+                city: aiIntent.city,
+                nearby: aiIntent.nearby,
+                radiusKm: aiIntent.radiusKm,
+                autoRoute: aiIntent.autoRoute,
+                query: aiIntent.query,
+              });
+            })
+            .catch(() => {
+              onCommand(parseVoiceCommand(clean));
+            })
+            .finally(() => {
+              setProcessingAi(false);
+            });
         }
       };
 
@@ -238,7 +259,7 @@ export function VoiceSearchButton({
         {voiceMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
       </button>
 
-      {(listening || transcript || errorMsg) && (
+      {(listening || processingAi || transcript || errorMsg) && (
         <div className="absolute left-0 top-11 z-50 w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs shadow-xl">
           {errorMsg ? (
             <span className="text-rose-600 dark:text-rose-400 font-medium">{errorMsg}</span>
@@ -249,8 +270,12 @@ export function VoiceSearchButton({
                 Đang nghe tiếng Việt...
               </div>
               <div className="text-slate-700 dark:text-slate-200 italic">
-                {transcript || "Hãy nói: \"Tìm trạm sạc VinFast gần đây\""}
+                {transcript || "Hãy nói: \"Tìm trạm sạc Linh Đàm\""}
               </div>
+            </div>
+          ) : processingAi ? (
+            <div className="text-emerald-600 dark:text-emerald-400 font-semibold animate-pulse">
+              AI đang phân tích: &ldquo;{transcript}&rdquo;...
             </div>
           ) : (
             <div className="text-slate-700 dark:text-slate-200">

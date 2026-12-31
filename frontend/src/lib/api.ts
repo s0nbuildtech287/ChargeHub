@@ -582,13 +582,27 @@ export const api = {
       body: JSON.stringify({ recipientId, content }),
     }),
 
-  // Chatbot AI
+  // Chatbot AI & Voice Intent
   getChatStatus: () =>
     request<{ hasApiKey: boolean; provider: string }>("/chat/status"),
   sendChatMessage: (message: string) =>
     request<{ reply: string; hasApiKey: boolean; mode: string }>("/chat", {
       method: "POST",
       body: JSON.stringify({ message }),
+    }),
+  parseVoiceIntent: (transcript: string) =>
+    request<{
+      rawTranscript: string;
+      mode?: string;
+      serviceFilter?: "CHARGING_CAR" | "CHARGING_SCOOTER" | "BATTERY_SWAP";
+      city?: string;
+      nearby?: boolean;
+      radiusKm?: number;
+      autoRoute?: boolean;
+      query?: string;
+    }>("/voice/parse", {
+      method: "POST",
+      body: JSON.stringify({ transcript }),
     }),
 };
 
