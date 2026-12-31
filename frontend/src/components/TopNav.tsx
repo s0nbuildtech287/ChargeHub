@@ -18,7 +18,6 @@ import {
   Menu,
   X,
   LocateFixed,
-  Heart,
   MessageSquare,
   Settings,
   LogOut,
@@ -38,7 +37,7 @@ export function TopNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { user, openLoginModal, openAccountModal, logout } = useAuth();
+  const { user, openLoginModal, logout } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -275,39 +274,22 @@ export function TopNav() {
 
                 {showUserMenu && (
                   <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-lg z-40 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        openAccountModal("favorites");
-                      }}
+                    <Link
+                      href="/profile"
+                      onClick={() => setShowUserMenu(false)}
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
-                      <Heart className="h-3.5 w-3.5 text-rose-500" />
-                      <span>Trạm đã lưu</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        openAccountModal("reports");
-                      }}
+                      <User className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Trang cá nhân</span>
+                    </Link>
+                    <Link
+                      href="/settings"
+                      onClick={() => setShowUserMenu(false)}
                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
-                      <MessageSquare className="h-3.5 w-3.5 text-sky-500" />
-                      <span>Báo cáo của tôi</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        openAccountModal("settings");
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Settings className="h-3.5 w-3.5 text-slate-500" />
+                      <Settings className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                       <span>Cài đặt</span>
-                    </button>
+                    </Link>
                     <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                     <button
                       type="button"
@@ -447,17 +429,14 @@ export function TopNav() {
                 </button>
               ))}
               {user ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileDrawerOpen(false);
-                    openAccountModal("favorites");
-                  }}
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileDrawerOpen(false)}
                   className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span>{user.displayName}</span>
-                </button>
+                </Link>
               ) : (
                 <button
                   type="button"
