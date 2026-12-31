@@ -57,7 +57,7 @@ public class StationService {
 
     @Transactional
     public List<Station> listStations(String city, String sourceType, String vehicleSupport, String query) {
-        List<Station> all = (city != null && !city.isBlank())
+        List<Station> all = (city != null && !city.isBlank() && !"ALL".equalsIgnoreCase(city))
                 ? stationRepository.findByCityIgnoreCase(city)
                 : stationRepository.findAll();
 
@@ -117,7 +117,7 @@ public class StationService {
             dilabSyncService.syncAroundPoint(targetLat, targetLng, 25.0);
         }
 
-        List<Station> refreshedAll = (city != null && !city.isBlank())
+        List<Station> refreshedAll = (city != null && !city.isBlank() && !"ALL".equalsIgnoreCase(city))
                 ? stationRepository.findByCityIgnoreCase(city)
                 : stationRepository.findAll();
 
