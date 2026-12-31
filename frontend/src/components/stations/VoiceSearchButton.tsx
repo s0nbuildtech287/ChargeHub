@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, API_BASE } from "@/lib/api";
 
 export interface ParsedVoiceIntent {
   rawTranscript: string;
@@ -87,7 +87,7 @@ export function speakVietnamese(text: string) {
   stopSpeaking();
 
   // Try VieNeu-TTS (giọng Hải Đăng) first, fallback to browser Web Speech Synthesis
-  const ttsUrl = `/api/voice/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent("Hải Đăng")}`;
+  const ttsUrl = `${API_BASE}/voice/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent("Hải Đăng")}`;
   try {
     const audio = new Audio(ttsUrl);
     activeAudio = audio;
