@@ -52,8 +52,11 @@ public class UserAuthService {
     @Transactional
     public UserSession register(String email, String password, String displayName) {
         String cleanEmail = email == null ? "" : email.trim().toLowerCase();
+        if (!cleanEmail.isEmpty() && !cleanEmail.contains("@") && !cleanEmail.contains(" ")) {
+            cleanEmail = cleanEmail + "@chargehub.vn";
+        }
         if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email không hợp lệ.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email hoặc tên đăng nhập không hợp lệ.");
         }
         if (password == null || password.length() < 6) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu tối thiểu 6 ký tự.");
@@ -77,8 +80,11 @@ public class UserAuthService {
     @Transactional
     public UserSession login(String email, String password) {
         String cleanEmail = email == null ? "" : email.trim().toLowerCase();
+        if (!cleanEmail.isEmpty() && !cleanEmail.contains("@") && !cleanEmail.contains(" ")) {
+            cleanEmail = cleanEmail + "@chargehub.vn";
+        }
         AppUser user = userRepository.findByEmailIgnoreCase(cleanEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai email hoặc mật khẩu."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai tài khoản hoặc mật khẩu."));
 
         if (!verifyPassword(password != null ? password : "", user.getPasswordHash())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai email hoặc mật khẩu.");
