@@ -10,7 +10,8 @@ public class AppUser {
 
     public enum Role {
         DRIVER,
-        HOST
+        HOST,
+        ADMIN
     }
 
     @Id

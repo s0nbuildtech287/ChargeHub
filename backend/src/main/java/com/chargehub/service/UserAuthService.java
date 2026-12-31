@@ -37,6 +37,19 @@ public class UserAuthService {
     }
 
     @Transactional
+    public AppUser seedUserIfMissing(String email, String rawPassword, String displayName, AppUser.Role role) {
+        String cleanEmail = email.trim().toLowerCase();
+        return userRepository.findByEmailIgnoreCase(cleanEmail).orElseGet(() -> {
+            AppUser u = new AppUser();
+            u.setEmail(cleanEmail);
+            u.setDisplayName(displayName);
+            u.setPasswordHash(hashPassword(rawPassword));
+            u.setRole(role);
+            return userRepository.save(u);
+        });
+    }
+
+    @Transactional
     public UserSession register(String email, String password, String displayName) {
         String cleanEmail = email == null ? "" : email.trim().toLowerCase();
         if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {

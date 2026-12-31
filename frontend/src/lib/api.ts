@@ -208,7 +208,7 @@ export interface AppUser {
   id: number;
   email: string;
   displayName: string;
-  role: "DRIVER" | "HOST";
+  role: "DRIVER" | "HOST" | "ADMIN";
   savedCompareSlugs?: string;
   savedToolConfigJson?: string;
   createdAt?: string;
