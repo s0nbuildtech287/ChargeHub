@@ -1,13 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="ch-fav" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+    <linearGradient id="ch-fav" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#10B981"/>
       <stop offset="55%" stop-color="#059669"/>
       <stop offset="100%" stop-color="#0D9488"/>
     </linearGradient>
   </defs>
-  <path d="M32 3C18.193 3 7 14.193 7 28c0 15.833 20.417 31.458 23.646 33.854a2.29 2.29 0 0 0 2.708 0C36.583 59.458 57 43.833 57 28 57 14.193 45.807 3 32 3Z" fill="url(#ch-fav)"/>
-  <rect x="24.5" y="13.5" width="3.8" height="6.8" rx="1.9" fill="#ECFDF5"/>
-  <rect x="35.7" y="13.5" width="3.8" height="6.8" rx="1.9" fill="#ECFDF5"/>
-  <path d="M34.4 21.5L22 35h9.6l-2.4 12L42 32.8h-9.6l2-11.3Z" fill="#FFFFFF"/>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#ch-fav)"/>
+  <path d="M45 21A16.5 16.5 0 1 0 45 43" stroke="#FFFFFF" stroke-width="5.8" stroke-linecap="round"/>
+  <path d="M35.5 18L24 33.2h8.2l-2.4 12.8L42 30.8h-8.2l1.7-12.8Z" fill="#ECFDF5"/>
 </svg>

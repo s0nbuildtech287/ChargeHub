@@ -33,9 +33,9 @@ export function BrandLogo({
         <defs>
           <linearGradient
             id={gradId}
-            x1="8"
+            x1="4"
             y1="4"
-            x2="56"
+            x2="60"
             y2="60"
             gradientUnits="userSpaceOnUse"
           >
@@ -44,15 +44,36 @@ export function BrandLogo({
             <stop offset="100%" stopColor="#0D9488" />
           </linearGradient>
         </defs>
-        <path
-          d="M32 4C18.745 4 8 14.745 8 28c0 15.2 19.6 30.2 22.7 32.5a2.2 2.2 0 0 0 2.6 0C36.4 58.2 56 43.2 56 28 56 14.745 45.255 4 32 4Z"
+        {/* Rounded Squircle Badge */}
+        <rect
+          x="4"
+          y="4"
+          width="56"
+          height="56"
+          rx="16"
           fill={`url(#${gradId})`}
         />
-        <rect x="25" y="14" width="3.6" height="6.5" rx="1.8" fill="#ECFDF5" />
-        <rect x="35.4" y="14" width="3.6" height="6.5" rx="1.8" fill="#ECFDF5" />
+        <rect
+          x="5"
+          y="5"
+          width="54"
+          height="54"
+          rx="15"
+          stroke="#A7F3D0"
+          strokeOpacity="0.28"
+          strokeWidth="1.5"
+        />
+        {/* Open "C" Power Arc */}
         <path
-          d="M34.2 21.5L22.5 34.5h9.2l-2.3 11.5L41.5 32.5h-9.2l1.9-11Z"
-          fill="#FFFFFF"
+          d="M44.5 21.5A16 16 0 1 0 44.5 42.5"
+          stroke="#FFFFFF"
+          strokeWidth="5.5"
+          strokeLinecap="round"
+        />
+        {/* Center EV Lightning Bolt */}
+        <path
+          d="M35.5 18.5L24.5 33h7.8l-2.3 12.5L41.5 31h-7.8l1.8-12.5Z"
+          fill="#ECFDF5"
         />
       </svg>
 
