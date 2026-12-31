@@ -29,7 +29,7 @@ public class AppUser {
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
     private Role role = Role.DRIVER;
 
     private String savedCompareSlugs;
