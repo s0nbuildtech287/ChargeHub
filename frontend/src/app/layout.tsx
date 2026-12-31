@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ChatbotPopup } from "@/components/ChatbotPopup";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["vietnamese", "latin"],
@@ -89,6 +90,7 @@ export default function RootLayout({
             <Suspense fallback={null}>
               <SiteFooter />
             </Suspense>
+            <ChatbotPopup />
           </AuthProvider>
         </ThemeProvider>
       </body>

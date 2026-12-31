@@ -119,6 +119,12 @@ export function TopNav() {
       active: pathname.startsWith("/news"),
     },
     {
+      href: "/forum",
+      label: "Diễn đàn",
+      icon: MessageSquare,
+      active: pathname.startsWith("/forum"),
+    },
+    {
       href: "/tools",
       label: "Công cụ",
       icon: Calculator,

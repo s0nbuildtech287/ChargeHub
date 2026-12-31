@@ -542,7 +542,98 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+
+  // Forum & Direct Messaging
+  listForumPosts: (params?: { category?: string; q?: string }) => {
+    const sp = new URLSearchParams();
+    if (params?.category && params.category !== "ALL")
+      sp.set("category", params.category);
+    if (params?.q) sp.set("q", params.q);
+    const qs = sp.toString();
+    return request<ForumPostItem[]>(`/forum/posts${qs ? `?${qs}` : ""}`);
+  },
+  getForumPost: (id: number) =>
+    request<{ post: ForumPostItem; comments: ForumCommentItem[] }>(
+      `/forum/posts/${id}`
+    ),
+  createForumPost: (payload: {
+    title: string;
+    content: string;
+    category: string;
+  }) =>
+    request<ForumPostItem>("/forum/posts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  likeForumPost: (id: number) =>
+    request<ForumPostItem>(`/forum/posts/${id}/like`, { method: "POST" }),
+  addForumComment: (postId: number, content: string) =>
+    request<ForumCommentItem>(`/forum/posts/${postId}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ content }),
+    }),
+  listForumMembers: () => request<ForumMember[]>("/forum/members"),
+  listConversations: () => request<ConversationSummary[]>("/forum/messages"),
+  getConversation: (partnerId: number) =>
+    request<DirectMessageItem[]>(`/forum/messages/${partnerId}`),
+  sendDirectMessage: (recipientId: number, content: string) =>
+    request<DirectMessageItem>("/forum/messages", {
+      method: "POST",
+      body: JSON.stringify({ recipientId, content }),
+    }),
+
+  // Chatbot AI
+  getChatStatus: () =>
+    request<{ hasApiKey: boolean; provider: string }>("/chat/status"),
+  sendChatMessage: (message: string) =>
+    request<{ reply: string; hasApiKey: boolean; mode: string }>("/chat", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
 };
+
+export interface ForumPostItem {
+  id: number;
+  title: string;
+  content: string;
+  category: string;
+  authorId: number;
+  authorName: string;
+  likeCount: number;
+  commentCount: number;
+  createdAt: string;
+}
+
+export interface ForumCommentItem {
+  id: number;
+  postId: number;
+  authorId: number;
+  authorName: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface ForumMember {
+  id: number;
+  displayName: string;
+}
+
+export interface ConversationSummary {
+  partnerId: number;
+  partnerName: string;
+  lastMessage: string;
+  lastAt: string;
+}
+
+export interface DirectMessageItem {
+  id: number;
+  senderId: number;
+  senderName: string;
+  recipientId: number;
+  recipientName: string;
+  content: string;
+  createdAt: string;
+}
 
 export function formatVnd(amount: number): string {
   return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + "đ";
