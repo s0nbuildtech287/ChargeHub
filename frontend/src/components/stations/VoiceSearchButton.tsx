@@ -80,7 +80,31 @@ export function parseVoiceCommand(transcript: string): ParsedVoiceIntent {
   return intent;
 }
 
+let activeAudio: HTMLAudioElement | null = null;
+
 export function speakVietnamese(text: string) {
+  if (typeof window === "undefined") return;
+  stopSpeaking();
+
+  // Try VieNeu-TTS (giọng Hải Đăng) first, fallback to browser Web Speech Synthesis
+  const ttsUrl = `/api/voice/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent("Hải Đăng")}`;
+  try {
+    const audio = new Audio(ttsUrl);
+    activeAudio = audio;
+    audio.play().catch(() => {
+      speakBrowserFallback(text);
+    });
+    audio.onerror = () => {
+      if (activeAudio === audio) {
+        speakBrowserFallback(text);
+      }
+    };
+  } catch {
+    speakBrowserFallback(text);
+  }
+}
+
+function speakBrowserFallback(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -89,11 +113,20 @@ export function speakVietnamese(text: string) {
     utter.rate = 1.05;
     window.speechSynthesis.speak(utter);
   } catch {
-    // ignore TTS errors on restricted browsers
+    // ignore
   }
 }
 
 export function stopSpeaking() {
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // ignore
+    }
+    activeAudio = null;
+  }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
@@ -130,6 +163,33 @@ export function VoiceSearchButton({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const recRef = useRef<SpeechRecInstance | null>(null);
   const latestTranscriptRef = useRef("");
+  const dispatchedRef = useRef(false);
+
+  const dispatchVoice = (raw: string) => {
+    const clean = raw.trim();
+    if (!clean || dispatchedRef.current) return;
+    dispatchedRef.current = true;
+    setProcessingAi(true);
+    api
+      .parseVoiceIntent(clean)
+      .then((aiIntent) => {
+        onCommand({
+          rawTranscript: aiIntent.rawTranscript || clean,
+          serviceFilter: aiIntent.serviceFilter,
+          city: aiIntent.city,
+          nearby: aiIntent.nearby,
+          radiusKm: aiIntent.radiusKm,
+          autoRoute: aiIntent.autoRoute,
+          query: aiIntent.query,
+        });
+      })
+      .catch(() => {
+        onCommand(parseVoiceCommand(clean));
+      })
+      .finally(() => {
+        setProcessingAi(false);
+      });
+  };
 
   useEffect(() => {
     return () => {
@@ -167,6 +227,7 @@ export function VoiceSearchButton({
       rec.interimResults = true;
       rec.continuous = false;
       latestTranscriptRef.current = "";
+      dispatchedRef.current = false;
       setTranscript("");
       setListening(true);
 
@@ -184,26 +245,7 @@ export function VoiceSearchButton({
         latestTranscriptRef.current = clean;
         setTranscript(clean);
         if (isFinal && clean) {
-          setProcessingAi(true);
-          api
-            .parseVoiceIntent(clean)
-            .then((aiIntent) => {
-              onCommand({
-                rawTranscript: aiIntent.rawTranscript || clean,
-                serviceFilter: aiIntent.serviceFilter,
-                city: aiIntent.city,
-                nearby: aiIntent.nearby,
-                radiusKm: aiIntent.radiusKm,
-                autoRoute: aiIntent.autoRoute,
-                query: aiIntent.query,
-              });
-            })
-            .catch(() => {
-              onCommand(parseVoiceCommand(clean));
-            })
-            .finally(() => {
-              setProcessingAi(false);
-            });
+          dispatchVoice(clean);
         }
       };
 
@@ -219,6 +261,9 @@ export function VoiceSearchButton({
 
       rec.onend = () => {
         setListening(false);
+        if (!dispatchedRef.current && latestTranscriptRef.current) {
+          dispatchVoice(latestTranscriptRef.current);
+        }
         setTimeout(() => setTranscript(""), 2500);
       };
 

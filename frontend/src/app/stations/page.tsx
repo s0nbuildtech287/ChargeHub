@@ -133,7 +133,9 @@ function StationsContent() {
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
+  const [fetchVersion, setFetchVersion] = useState(0);
   const pendingVoiceRef = useRef<ParsedVoiceIntent | null>(null);
+  const awaitingVoiceFetchRef = useRef(false);
 
   const [stations, setStations] = useState<Station[]>([]);
   const [visibleLimit, setVisibleLimit] = useState(40);
@@ -311,6 +313,10 @@ function StationsContent() {
       setSelected((prev) =>
         prev && data.some((s) => s.id === prev.id) ? prev : null
       );
+      if (awaitingVoiceFetchRef.current) {
+        awaitingVoiceFetchRef.current = false;
+        setFetchVersion((v) => v + 1);
+      }
     } catch (err) {
       showNotice(
         err instanceof Error ? err.message : "Không tải được danh sách trạm"
@@ -453,6 +459,7 @@ function StationsContent() {
   const handleVoiceCommand = useCallback(
     (intent: ParsedVoiceIntent) => {
       pendingVoiceRef.current = intent;
+      awaitingVoiceFetchRef.current = true;
       if (intent.serviceFilter) {
         setServiceFilter(intent.serviceFilter);
       }
@@ -479,13 +486,16 @@ function StationsContent() {
         setViewportBounds(null);
         setQuery("");
         setDebouncedQuery("");
+      } else {
+        awaitingVoiceFetchRef.current = false;
+        setFetchVersion((v) => v + 1);
       }
     },
     [requestNearbyLocation]
   );
 
   useEffect(() => {
-    if (loading || !pendingVoiceRef.current) return;
+    if (fetchVersion === 0 || !pendingVoiceRef.current) return;
     const intent = pendingVoiceRef.current;
     pendingVoiceRef.current = null;
 
@@ -517,7 +527,7 @@ function StationsContent() {
       if (!voiceMuted) speakVietnamese(msg);
     }, 0);
     return () => clearTimeout(timer);
-  }, [loading, displayedStations, voiceMuted, vehicleFilter, handleRequestRoute, showNotice]);
+  }, [fetchVersion, displayedStations, voiceMuted, vehicleFilter, handleRequestRoute, showNotice]);
 
   const handleReportStatus = (status: CrowdStatus) => {
     if (!selected) return;

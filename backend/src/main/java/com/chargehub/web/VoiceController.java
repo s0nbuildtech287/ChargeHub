@@ -2,12 +2,18 @@ package com.chargehub.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
 
@@ -21,6 +27,36 @@ public class VoiceController {
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
             .build();
+
+    @GetMapping("/tts")
+    public ResponseEntity<byte[]> tts(
+            @RequestParam String text,
+            @RequestParam(defaultValue = "Hải Đăng") String voice
+    ) {
+        String clean = text == null ? "" : text.trim();
+        if (clean.isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
+        try {
+            String url = "http://127.0.0.1:8091/tts?text="
+                    + URLEncoder.encode(clean, StandardCharsets.UTF_8)
+                    + "&voice="
+                    + URLEncoder.encode(voice, StandardCharsets.UTF_8);
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(15))
+                    .GET()
+                    .build();
+            HttpResponse<byte[]> res = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            if (res.statusCode() == 200 && res.body() != null && res.body().length > 100) {
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
+                        .body(res.body());
+            }
+        } catch (Exception ignored) {
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+    }
 
     @PostMapping("/parse")
     public Map<String, Object> parse(@RequestBody VoiceParseRequest req) {
