@@ -96,16 +96,25 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user || tab !== "messages" || !selectedPartner) return;
     let cancelled = false;
-    api
-      .getConversation(selectedPartner.id)
-      .then((list) => {
-        if (!cancelled) setDmMessages(list);
-      })
-      .catch(() => {
-        if (!cancelled) setDmMessages([]);
-      });
+    const syncMessages = () => {
+      api
+        .getConversation(selectedPartner.id)
+        .then((list) => {
+          if (!cancelled) setDmMessages(list);
+        })
+        .catch(() => {});
+      api
+        .listConversations()
+        .then((list) => {
+          if (!cancelled) setConversations(list);
+        })
+        .catch(() => {});
+    };
+    syncMessages();
+    const timer = setInterval(syncMessages, 3000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [user, tab, selectedPartner]);
 
