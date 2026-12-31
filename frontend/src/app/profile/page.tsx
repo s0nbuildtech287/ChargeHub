@@ -14,12 +14,16 @@ import {
   Navigation,
   Settings,
   Shield,
+  Send,
   Trash2,
   User,
+  Users,
 } from "lucide-react";
 import {
   api,
   ConversationSummary,
+  DirectMessageItem,
+  ForumMember,
   ForumPostItem,
   Station,
   UserReportItem,
@@ -46,6 +50,11 @@ export default function ProfilePage() {
 
   const [favorites, setFavorites] = useState<Station[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [members, setMembers] = useState<ForumMember[]>([]);
+  const [selectedPartner, setSelectedPartner] = useState<{ id: number; name: string } | null>(null);
+  const [dmMessages, setDmMessages] = useState<DirectMessageItem[]>([]);
+  const [dmDraft, setDmDraft] = useState("");
+  const [sendingDm, setSendingDm] = useState(false);
   const [reports, setReports] = useState<UserReportItem[]>([]);
   const [myPosts, setMyPosts] = useState<ForumPostItem[]>([]);
   const [fetching, setFetching] = useState(false);
@@ -59,13 +68,20 @@ export default function ProfilePage() {
     Promise.all([
       api.getMyFavorites().catch(() => ({ stationIds: [], stations: [] })),
       api.listConversations().catch(() => []),
+      api.listForumMembers().catch(() => []),
       api.getMyReports().catch(() => []),
       api.listForumPosts().catch(() => []),
     ])
-      .then(([favRes, convos, reps, allPosts]) => {
+      .then(([favRes, convos, mems, reps, allPosts]) => {
         if (cancelled) return;
         setFavorites(favRes.stations || []);
         setConversations(convos || []);
+        setMembers(mems || []);
+        if (convos && convos.length > 0) {
+          setSelectedPartner((prev) =>
+            prev ?? { id: convos[0].partnerId, name: convos[0].partnerName }
+          );
+        }
         setReports(reps || []);
         setMyPosts((allPosts || []).filter((p) => p.authorId === user.id));
       })
@@ -76,6 +92,36 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!user || tab !== "messages" || !selectedPartner) return;
+    let cancelled = false;
+    api
+      .getConversation(selectedPartner.id)
+      .then((list) => {
+        if (!cancelled) setDmMessages(list);
+      })
+      .catch(() => {
+        if (!cancelled) setDmMessages([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, tab, selectedPartner]);
+
+  const handleSendDm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !selectedPartner || !dmDraft.trim() || sendingDm) return;
+    setSendingDm(true);
+    try {
+      const sent = await api.sendDirectMessage(selectedPartner.id, dmDraft.trim());
+      setDmMessages((prev) => [...prev, sent]);
+      setDmDraft("");
+      api.listConversations().then(setConversations).catch(() => {});
+    } finally {
+      setSendingDm(false);
+    }
+  };
 
   const handleRemoveFavorite = async (stationId: number) => {
     try {
@@ -266,42 +312,170 @@ export default function ProfilePage() {
               )}
             </div>
           ) : tab === "messages" ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                  Hội thoại tin nhắn gần đây
-                </h2>
-                <Link href="/forum" className="text-xs font-semibold text-emerald-600 hover:underline">
-                  Mở hộp thư đầy đủ →
-                </Link>
-              </div>
-              {conversations.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">
-                  Bạn chưa có tin nhắn nào. Vào Diễn đàn để trò chuyện cùng các tài xế khác!
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {conversations.map((c) => (
-                    <Link
-                      key={c.partnerId}
-                      href="/forum"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 hover:border-emerald-400 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {c.partnerName}
-                        </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                          {c.lastMessage}
-                        </div>
-                      </div>
-                      <span className="text-[11px] text-slate-400 shrink-0">
-                        {new Date(c.lastAt).toLocaleDateString("vi-VN")}
-                      </span>
-                    </Link>
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-4 min-h-[460px]">
+              {/* Left: Recent Conversations & Members */}
+              <div className="border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 pb-4 md:pb-0 md:pr-4 space-y-4">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                    Hội thoại gần đây
+                  </div>
+                  {conversations.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      Chưa có cuộc trò chuyện nào.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {conversations.map((c) => (
+                        <button
+                          key={c.partnerId}
+                          type="button"
+                          onClick={() =>
+                            setSelectedPartner({
+                              id: c.partnerId,
+                              name: c.partnerName,
+                            })
+                          }
+                          className={`w-full text-left rounded-xl border p-2.5 transition-colors ${
+                            selectedPartner?.id === c.partnerId
+                              ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/50"
+                              : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                              {c.partnerName}
+                            </span>
+                            <span className="text-[10px] text-slate-400 shrink-0">
+                              {new Date(c.lastAt).toLocaleDateString("vi-VN")}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {c.lastMessage}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+
+                {members.length > 0 && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-emerald-600" />
+                      Nhắn tin cho thành viên
+                    </div>
+                    <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+                      {members.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedPartner({ id: m.id, name: m.displayName })
+                          }
+                          className={`w-full text-left rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors truncate ${
+                            selectedPartner?.id === m.id
+                              ? "bg-slate-900 dark:bg-emerald-600 text-white"
+                              : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          }`}
+                        >
+                          {m.displayName}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right: Inline Chat Box */}
+              <div className="flex flex-col h-[460px] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50/50 dark:bg-slate-950/50">
+                {selectedPartner ? (
+                  <>
+                    <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between">
+                      <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                        {selectedPartner.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api
+                            .getConversation(selectedPartner.id)
+                            .then(setDmMessages)
+                            .catch(() => {})
+                        }
+                        className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                      >
+                        Làm mới
+                      </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+                      {dmMessages.length === 0 ? (
+                        <div className="text-center text-xs text-slate-400 pt-10">
+                          Hãy gửi lời chào tới {selectedPartner.name}!
+                        </div>
+                      ) : (
+                        dmMessages.map((m) => {
+                          const mine = m.senderId === user.id;
+                          return (
+                            <div
+                              key={m.id}
+                              className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                            >
+                              <div
+                                className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-xs space-y-1 ${
+                                  mine
+                                    ? "bg-emerald-600 text-white rounded-br-sm"
+                                    : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-sm"
+                                }`}
+                              >
+                                <div>{m.content}</div>
+                                <div
+                                  className={`text-[10px] ${
+                                    mine ? "text-emerald-100" : "text-slate-400"
+                                  }`}
+                                >
+                                  {new Date(m.createdAt).toLocaleTimeString("vi-VN", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <form
+                      onSubmit={handleSendDm}
+                      className="p-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        value={dmDraft}
+                        onChange={(e) => setDmDraft(e.target.value)}
+                        placeholder={`Nhắn tin cho ${selectedPartner.name}...`}
+                        className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-500"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!dmDraft.trim() || sendingDm}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        Gửi
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-2">
+                    <Mail className="w-8 h-8 opacity-40" />
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Chọn một hội thoại hoặc thành viên bên trái để nhắn tin ngay tại đây
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           ) : tab === "reports" ? (
             <div className="space-y-3">
