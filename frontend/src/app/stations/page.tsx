@@ -169,6 +169,7 @@ function StationsContent() {
   const [toast, setToast] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [activeRoute, setActiveRoute] = useState<RouteResponse | null>(null);
+  const [routeTarget, setRouteTarget] = useState<Station | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
 
   const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -426,6 +427,7 @@ function StationsContent() {
 
   const handleRequestRoute = useCallback(
     async (target: Station, mode: "CAR" | "SCOOTER") => {
+      setRouteTarget(target);
       setRouteLoading(true);
       const fetchWithOrigin = async (fromLat: number, fromLng: number) => {
         try {
@@ -547,7 +549,8 @@ function StationsContent() {
   }, [fetchVersion, displayedStations, voiceMuted, vehicleFilter, handleRequestRoute, showNotice]);
 
   useEffect(() => {
-    if (!navigating || !activeRoute || !selected) return;
+    const dest = selected || routeTarget;
+    if (!navigating || !activeRoute || !dest) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       const t = setTimeout(() => {
         showNotice("Thiết bị không hỗ trợ GPS liên tục.");
@@ -578,7 +581,7 @@ function StationsContent() {
         setUserLocation({ lat, lng });
         setSearchFly({ center: [lat, lng], zoom: 16 });
 
-        const distDestKm = haversineKm(lat, lng, selected.lat, selected.lng);
+        const distDestKm = haversineKm(lat, lng, dest.lat, dest.lng);
         if (distDestKm < 0.06) {
           if (!voiceMuted) speakVietnamese("Bạn đã đến trạm sạc đích.");
           showNotice("Bạn đã đến trạm sạc đích!");
@@ -594,7 +597,7 @@ function StationsContent() {
           if (!voiceMuted) {
             speakVietnamese("Bạn đang đi lệch tuyến, đang tính lại đường đi.");
           }
-          void handleRequestRoute(selected, activeRoute.mode);
+          void handleRequestRoute(dest, activeRoute.mode);
         }
 
         const { stepIndex, metersToNextTurn } = estimateCurrentStep(
@@ -630,7 +633,7 @@ function StationsContent() {
       clearTimeout(initTimer);
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [navigating, activeRoute, selected, voiceMuted, handleRequestRoute, showNotice]);
+  }, [navigating, activeRoute, selected, routeTarget, voiceMuted, handleRequestRoute, showNotice]);
 
   const closeTripPlanner = useCallback(() => {
     corridorActiveRef.current = false;
@@ -1237,20 +1240,18 @@ function StationsContent() {
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {activeRoute.mode === "SCOOTER" ? "Xe máy (tránh cao tốc)" : "Ô tô điện"}
-                {selected ? ` → ${formatStationTitle(selected)}` : ""}
+                {(selected || routeTarget) ? ` → ${formatStationTitle((selected || routeTarget)!)}` : ""}
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
-              {selected && (
-                <button
-                  type="button"
-                  onClick={() => setNavigating(true)}
-                  className="inline-flex items-center gap-1 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition-colors"
-                >
-                  <Navigation className="h-3.5 w-3.5" />
-                  <span>Bắt đầu</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setNavigating(true)}
+                className="inline-flex items-center gap-1 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition-colors"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+                <span>Bắt đầu</span>
+              </button>
               <button
                 type="button"
                 aria-label="Đóng tuyến đường"
