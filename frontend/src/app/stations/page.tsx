@@ -1303,6 +1303,42 @@ function StationsContent() {
             </div>
           </div>
         ) : null}
+
+        {(activeRoute || navigating) && (selected || routeTarget) && (navigating || !selected) && (
+          <div className="pointer-events-auto absolute bottom-3 left-3 right-16 z-[1000] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:w-[calc(100%-2rem)] lg:max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-950/95 backdrop-blur px-3.5 py-2 shadow-xl flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+              <MapPin className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <span>Điểm đến</span>
+                {activeRoute && (
+                  <span className="text-slate-400 dark:text-slate-500 normal-case font-semibold tabular-nums">
+                    · {activeRoute.distanceKm} km (~{activeRoute.durationMinutes} phút)
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-xs font-bold text-slate-900 dark:text-slate-50">
+                {formatStationTitle((selected || routeTarget)!)}
+              </div>
+              {(selected || routeTarget)!.address && (
+                <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                  {(selected || routeTarget)!.address}
+                </div>
+              )}
+            </div>
+            {!selected && routeTarget && !navigating && (
+              <button
+                type="button"
+                onClick={() => setSelected(routeTarget)}
+                className="shrink-0 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Chi tiết
+              </button>
+            )}
+          </div>
+        )}
+
         <StationMap
           stations={displayedStations}
           selectedStation={selected}
