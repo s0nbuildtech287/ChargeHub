@@ -83,9 +83,9 @@ function buildPopupHtml(st: Station): string {
   const typeBadge = isSwap
     ? `<span style="display:inline-block;background:#ede9fe;color:#6d28d9;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-bottom:4px;">Tủ đổi pin</span>`
     : `<span style="display:inline-block;background:#ccfbf1;color:#0f766e;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;margin-bottom:4px;">Trạm sạc</span>`;
-  return `<div style="min-width:190px;max-width:250px;font-family:inherit;">
+  return `<div style="width:100%;max-width:225px;white-space:normal;word-break:break-word;overflow-wrap:anywhere;font-family:inherit;">
     ${typeBadge}
-    <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:2px;">${escapeHtml(st.name)}</div>
+    <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:2px;line-height:1.3;">${escapeHtml(st.name)}</div>
     <div style="font-size:11px;color:#475569;margin-bottom:4px;line-height:1.35;">${escapeHtml(st.address)}</div>
     <div style="font-size:11px;font-weight:600;color:${fill};">${statusText(st.crowdStatus)} • ${new Intl.NumberFormat("vi-VN").format(st.pricePerKwhVnd)}đ/kWh</div>
   </div>`;
@@ -440,7 +440,7 @@ export default function StationMap({
         .setLatLng([selectedStation.lat, selectedStation.lng])
         .setContent(buildPopupHtml(selectedStation));
     } else {
-      popupRef.current = L.popup({ closeButton: true, offset: [0, -12] })
+      popupRef.current = L.popup({ closeButton: true, offset: [0, -12], maxWidth: 250 })
         .setLatLng([selectedStation.lat, selectedStation.lng])
         .setContent(buildPopupHtml(selectedStation))
         .openOn(map);

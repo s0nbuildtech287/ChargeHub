@@ -116,20 +116,18 @@ export default function HomePage() {
 
   return (
     <main className="w-full pb-20 md:pb-14">
-      {/* Full-bleed 3D Hero (100dvh minus 64px header) */}
+      {/* Full-bleed 3D Hero (100dvh minus 64px header on desktop; stacked with visible Vietnam map on mobile) */}
       <section
         ref={heroRef}
-        className="relative w-full min-h-[calc(100dvh-4rem)] flex items-center overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-white text-slate-900 dark:bg-slate-950 dark:text-white"
+        className="relative w-full md:min-h-[calc(100dvh-4rem)] flex flex-col md:flex-row md:items-center overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-white text-slate-900 dark:bg-slate-950 dark:text-white"
       >
-        <Hero3DScene />
-
-        {/* Subtle gradient scrim for legible text over Vietnam province map */}
+        {/* Subtle gradient scrim for legible text over Vietnam province map (desktop only) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-white/95 via-white/80 to-transparent dark:from-slate-950/90 dark:via-slate-950/65 dark:to-transparent"
+          className="pointer-events-none hidden md:block absolute inset-0 z-[2] bg-gradient-to-r from-white/95 via-white/80 to-transparent dark:from-slate-950/90 dark:via-slate-950/65 dark:to-transparent"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-8 pb-6 md:py-16">
           <div className="max-w-2xl space-y-5">
             <div className="hero-line inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/90 dark:border-emerald-400/30 dark:bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 backdrop-blur-md">
               <Zap className="h-3.5 w-3.5 fill-current" />
@@ -221,6 +219,8 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        <Hero3DScene />
       </section>
 
       {/* Actionable Widgets: Nearby + Mini Calculator */}

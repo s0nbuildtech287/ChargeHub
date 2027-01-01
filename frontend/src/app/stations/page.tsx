@@ -432,6 +432,7 @@ function StationsContent() {
 
   const handleRequestRoute = useCallback(
     async (target: Station, mode: "CAR" | "SCOOTER") => {
+      setMobileTab("map");
       setRouteTarget(target);
       setRouteLoading(true);
       const fetchWithOrigin = async (fromLat: number, fromLng: number) => {
@@ -752,7 +753,13 @@ function StationsContent() {
       {/* Left Sidebar: Compact Filters + Station Cards */}
       <section
         className={`order-2 flex w-full flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 lg:order-1 lg:w-[440px] lg:min-w-[440px] lg:max-w-[440px] lg:shrink-0 lg:h-full ${
-          mobileTab === "list" ? "flex-1" : selected ? "h-[45vh]" : "hidden lg:flex"
+          navigating
+            ? "hidden lg:flex"
+            : mobileTab === "list"
+            ? "flex-1"
+            : selected
+            ? "h-[40vh]"
+            : "hidden lg:flex"
         }`}
       >
         <div className="border-b border-slate-200 dark:border-slate-800 p-3 space-y-2">
@@ -1039,7 +1046,11 @@ function StationsContent() {
               navigating={navigating}
               onToggleNavigation={() => {
                 setNavigating((v) => {
-                  if (v) setNavHud(null);
+                  if (v) {
+                    setNavHud(null);
+                  } else {
+                    setMobileTab("map");
+                  }
                   return !v;
                 });
               }}
@@ -1226,7 +1237,11 @@ function StationsContent() {
       {/* Map Canvas */}
       <section
         className={`relative order-1 min-w-0 flex-1 lg:order-2 lg:block lg:h-full ${
-          mobileTab === "map" ? (selected ? "h-[40vh]" : "block h-full") : "hidden"
+          mobileTab === "map"
+            ? navigating || !selected
+              ? "block h-full"
+              : "h-[48vh]"
+            : "hidden"
         }`}
       >
         {navigating && navHud ? (

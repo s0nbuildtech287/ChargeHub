@@ -238,11 +238,11 @@ export default function Hero3DScene() {
       0.1,
       100
     );
-    camera.position.set(0, -0.3, 6.8);
+    camera.position.set(0, isMobile ? -0.05 : -0.3, isMobile ? 6.0 : 6.8);
     camera.lookAt(0, 0, 0);
 
     const rootGroup = new THREE.Group();
-    rootGroup.position.set(isMobile ? 0.25 : 1.25, 0, 0);
+    rootGroup.position.set(isMobile ? 0 : 1.25, isMobile ? 0.05 : 0, 0);
     rootGroup.rotation.x = -0.18;
     rootGroup.rotation.y = -0.12;
     scene.add(rootGroup);
@@ -362,6 +362,9 @@ export default function Hero3DScene() {
       if (!container) return;
       const w = container.clientWidth;
       const h = Math.max(container.clientHeight, 1);
+      const mobile = window.innerWidth < 768;
+      rootGroup.position.set(mobile ? 0 : 1.25, mobile ? 0.05 : 0, 0);
+      camera.position.set(0, mobile ? -0.05 : -0.3, mobile ? 6.0 : 6.8);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -426,7 +429,7 @@ export default function Hero3DScene() {
   return (
     <div
       ref={containerRef}
-      className="absolute inset-0 overflow-hidden bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-slate-950 dark:via-emerald-950/85 dark:to-teal-950"
+      className="relative w-full h-[350px] sm:h-[400px] md:absolute md:inset-0 md:h-auto overflow-hidden bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/90 dark:from-slate-950 dark:via-emerald-950/85 dark:to-teal-950"
     >
       {!webglReady && (
         <StaticVietnamMap provinces={provinces} stations={stations} />
