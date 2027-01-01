@@ -136,6 +136,10 @@ function StationsContent() {
     lat: number;
     lng: number;
   } | null>(null);
+  const [navGpsLocation, setNavGpsLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [radiusKm, setRadiusKm] = useState<number>(5);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -559,17 +563,21 @@ function StationsContent() {
       return () => clearTimeout(t);
     }
 
-    lastSpokenStepRef.current = -1;
+    lastSpokenStepRef.current = 0;
     const initTimer = setTimeout(() => {
       const firstStep = activeRoute.steps?.[0];
+      const nextStep = activeRoute.steps?.[1];
       if (firstStep) {
+        const displayInst = nextStep
+          ? `${firstStep.instruction} Sau đó: ${nextStep.instruction}`
+          : firstStep.instruction;
         setNavHud({
-          instruction: firstStep.instruction,
+          instruction: displayInst,
           metersToTurn: Math.round((firstStep.distanceKm || 0) * 1000),
           offRoute: false,
         });
         if (!voiceMuted) {
-          speakVietnamese(`Bắt đầu dẫn đường. ${firstStep.instruction}`);
+          speakVietnamese(`Bắt đầu dẫn đường. ${displayInst}`);
         }
       }
     }, 0);
@@ -578,7 +586,8 @@ function StationsContent() {
       (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
-        setUserLocation({ lat, lng });
+        // Update only navGpsLocation so the left station list does NOT re-fetch or lag!
+        setNavGpsLocation({ lat, lng });
         setSearchFly({ center: [lat, lng], zoom: 16 });
 
         const distDestKm = haversineKm(lat, lng, dest.lat, dest.lng);
@@ -587,6 +596,7 @@ function StationsContent() {
           showNotice("Bạn đã đến trạm sạc đích!");
           setNavigating(false);
           setNavHud(null);
+          setNavGpsLocation(null);
           return;
         }
 
@@ -605,13 +615,18 @@ function StationsContent() {
           activeRoute
         );
         const step = activeRoute.steps?.[stepIndex];
+        const nextAfter = activeRoute.steps?.[stepIndex + 1];
         if (step) {
+          const displayInst =
+            stepIndex === 0 && nextAfter
+              ? `${step.instruction} Sau đó: ${nextAfter.instruction}`
+              : step.instruction;
           setNavHud({
-            instruction: step.instruction,
+            instruction: displayInst,
             metersToTurn: metersToNextTurn,
             offRoute: isOffRoute,
           });
-          if (stepIndex !== lastSpokenStepRef.current && metersToNextTurn <= 150) {
+          if (stepIndex > 0 && stepIndex !== lastSpokenStepRef.current && metersToNextTurn <= 150) {
             lastSpokenStepRef.current = stepIndex;
             if (!voiceMuted) {
               speakVietnamese(
@@ -1272,7 +1287,7 @@ function StationsContent() {
           selectedStation={selected}
           cityCenter={mapCenter}
           cityZoom={mapZoom}
-          userLocation={userLocation}
+          userLocation={navGpsLocation || userLocation}
           radiusKm={radiusKm}
           routeCoordinates={activeRoute?.coordinates ?? null}
           onSelect={handleMarkerSelect}
@@ -1280,7 +1295,8 @@ function StationsContent() {
             if (
               debouncedQueryRef.current ||
               userLocationRef.current ||
-              corridorActiveRef.current
+              corridorActiveRef.current ||
+              navigating
             )
               return;
             setViewportBounds(b);

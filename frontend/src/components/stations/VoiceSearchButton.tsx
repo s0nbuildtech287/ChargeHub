@@ -81,24 +81,36 @@ export function parseVoiceCommand(transcript: string): ParsedVoiceIntent {
 }
 
 let activeAudio: HTMLAudioElement | null = null;
+let speakSeq = 0;
 
 export function speakVietnamese(text: string) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !text.trim()) return;
   stopSpeaking();
+  const mySeq = ++speakSeq;
 
-  // Try VieNeu-TTS (giọng Hải Đăng) first, fallback to browser Web Speech Synthesis
+  // Try VieNeu-TTS (giọng Hải Đăng) first, fallback to browser Web Speech Synthesis ONLY on real load error
   const ttsUrl = `${API_BASE}/voice/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent("Hải Đăng")}`;
   try {
     const audio = new Audio(ttsUrl);
     activeAudio = audio;
-    audio.play().catch(() => {
+    let fallbackDone = false;
+
+    const triggerFallback = () => {
+      if (fallbackDone || mySeq !== speakSeq) return;
+      fallbackDone = true;
       speakBrowserFallback(text);
-    });
+    };
+
     audio.onerror = () => {
       if (activeAudio === audio) {
-        speakBrowserFallback(text);
+        triggerFallback();
       }
     };
+    audio.play().catch((err) => {
+      // Ignore AbortError caused by stopSpeaking() when a newer announcement interrupts
+      if (err && (err as { name?: string }).name === "AbortError") return;
+      if (mySeq === speakSeq) triggerFallback();
+    });
   } catch {
     speakBrowserFallback(text);
   }
@@ -110,6 +122,10 @@ function speakBrowserFallback(text: string) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = "vi-VN";
+    // Prefer an explicit Vietnamese voice if installed so it doesn't speak with an English accent
+    const voices = window.speechSynthesis.getVoices();
+    const viVoice = voices.find((v) => v.lang.toLowerCase().startsWith("vi"));
+    if (viVoice) utter.voice = viVoice;
     utter.rate = 1.05;
     window.speechSynthesis.speak(utter);
   } catch {
@@ -118,10 +134,12 @@ function speakBrowserFallback(text: string) {
 }
 
 export function stopSpeaking() {
+  speakSeq += 1;
   if (activeAudio) {
     try {
+      activeAudio.onerror = null;
       activeAudio.pause();
-      activeAudio.currentTime = 0;
+      activeAudio.src = "";
     } catch {
       // ignore
     }

@@ -113,6 +113,14 @@ public class RouteService {
         for (JsonNode m : leg.path("maneuvers")) {
             String instruction = m.path("instruction").asText("").trim();
             if (instruction.isBlank()) continue;
+            JsonNode streets = m.path("street_names");
+            if (streets.isArray() && !streets.isEmpty()) {
+                String firstStreet = streets.get(0).asText("").trim();
+                if (!firstStreet.isEmpty() && !instruction.toLowerCase(Locale.ROOT).contains(firstStreet.toLowerCase(Locale.ROOT))) {
+                    String base = instruction.endsWith(".") ? instruction.substring(0, instruction.length() - 1) : instruction;
+                    instruction = base + " trên " + firstStreet + ".";
+                }
+            }
             double lenKm = Math.round(m.path("length").asDouble(0.0) * 100.0) / 100.0;
             int mins = Math.max(0, (int) Math.round(m.path("time").asDouble(0.0) / 60.0));
             steps.add(new RouteStep(instruction, lenKm, mins));
