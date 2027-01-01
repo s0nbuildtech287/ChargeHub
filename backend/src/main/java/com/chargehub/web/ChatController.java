@@ -74,7 +74,7 @@ public class ChatController {
 
     private String callGemini(String apiKey, String prompt) {
         try {
-            String systemContext = "Bạn là Trợ lý AI của ChargeHub Việt Nam (nền tảng tra cứu trạm sạc V-Green, tủ đổi pin, trạm sạc xe máy điện và danh mục ô tô/xe máy điện VinFast). Trả lời ngắn gọn, thân thiện bằng tiếng Việt.";
+            String systemContext = "Bạn là Trợ lý AI của ChargeHub Việt Nam (nền tảng tra cứu trạm sạc V-Green, tủ đổi pin, trạm sạc xe máy điện và danh mục ô tô/xe máy điện VinFast). Trả lời ngắn gọn, thân thiện bằng tiếng Việt. Trình bày gọn gàng bằng gạch đầu dòng ngắn, hạn chế dùng ký tự markdown ** hoặc * rườm rà.";
             Map<String, Object> body = Map.of(
                     "contents", List.of(Map.of(
                             "parts", List.of(Map.of("text", systemContext + "\n\nNgười dùng: " + prompt))

@@ -17,6 +17,31 @@ const QUICK_PROMPTS = [
   "Tính chi phí sạc xe điện",
 ];
 
+function renderFormattedText(raw: string) {
+  const lines = raw.split(/\r?\n/);
+  return lines.map((line, lineIdx) => {
+    // Convert leading markdown bullet "* " or "- " into clean "• "
+    const bulletNormalized = line.replace(/^\s*[*•-]\s+/, "• ");
+    // Split by **bold** segments
+    const parts = bulletNormalized.split(/(\*\*[^*]+\*\*)/g);
+    return (
+      <span key={lineIdx} className="block min-h-[1em]">
+        {parts.map((part, pIdx) => {
+          if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+            return (
+              <strong key={pIdx} className="font-bold">
+                {part.slice(2, -2)}
+              </strong>
+            );
+          }
+          // Remove any stray unmatched ** or *
+          return <span key={pIdx}>{part.replace(/\*\*/g, "")}</span>;
+        })}
+      </span>
+    );
+  });
+}
+
 export function ChatbotPopup() {
   const [open, setOpen] = useState(false);
   const [hasApiKey, setHasApiKey] = useState(false);
@@ -136,7 +161,7 @@ export function ChatbotPopup() {
                       : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-bl-sm shadow-xs"
                   }`}
                 >
-                  {m.text}
+                  {m.role === "assistant" ? renderFormattedText(m.text) : m.text}
                 </div>
               </div>
             ))}
