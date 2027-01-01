@@ -632,6 +632,15 @@ function StationsContent() {
     };
   }, [navigating, activeRoute, selected, voiceMuted, handleRequestRoute, showNotice]);
 
+  const closeTripPlanner = useCallback(() => {
+    corridorActiveRef.current = false;
+    setShowTripPlanner(false);
+    setActiveRoute(null);
+    setNavigating(false);
+    setNavHud(null);
+    void fetchStations();
+  }, [fetchStations]);
+
   const handleReportStatus = (status: CrowdStatus) => {
     if (!selected) return;
     const targetStationId = selected.id;
@@ -733,7 +742,14 @@ function StationsContent() {
                 id="station-search"
                 name="stationSearch"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (corridorActiveRef.current) {
+                    corridorActiveRef.current = false;
+                    setShowTripPlanner(false);
+                    setActiveRoute(null);
+                  }
+                }}
                 placeholder="Tìm tên đường, quận, hãng sạc..."
                 aria-label="Tìm trạm sạc"
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-2 pl-9 pr-8 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-950"
@@ -771,6 +787,11 @@ function StationsContent() {
                   setQuery("");
                   setDebouncedQuery("");
                   setViewportBounds(null);
+                  if (corridorActiveRef.current) {
+                    corridorActiveRef.current = false;
+                    setShowTripPlanner(false);
+                    setActiveRoute(null);
+                  }
                 }}
                 className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
@@ -823,7 +844,14 @@ function StationsContent() {
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <button
               type="button"
-              onClick={requestNearbyLocation}
+              onClick={() => {
+                if (corridorActiveRef.current) {
+                  corridorActiveRef.current = false;
+                  setShowTripPlanner(false);
+                  setActiveRoute(null);
+                }
+                requestNearbyLocation();
+              }}
               disabled={locating}
               className={`inline-flex h-8 items-center gap-1 rounded-xl px-2.5 font-semibold shrink-0 transition-colors ${
                 userLocation
@@ -837,7 +865,13 @@ function StationsContent() {
 
             <button
               type="button"
-              onClick={() => setShowTripPlanner((v) => !v)}
+              onClick={() => {
+                if (showTripPlanner) {
+                  closeTripPlanner();
+                } else {
+                  setShowTripPlanner(true);
+                }
+              }}
               title="Tìm trạm sạc dọc hành trình A → B"
               className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 font-semibold transition-colors ${
                 showTripPlanner
@@ -934,10 +968,7 @@ function StationsContent() {
         {showTripPlanner && (
           <TripPlannerPanel
             userLocation={userLocation}
-            onClose={() => {
-              corridorActiveRef.current = false;
-              setShowTripPlanner(false);
-            }}
+            onClose={closeTripPlanner}
             onTripPlanned={(res) => {
               corridorActiveRef.current = true;
               setActiveRoute(res.route);
