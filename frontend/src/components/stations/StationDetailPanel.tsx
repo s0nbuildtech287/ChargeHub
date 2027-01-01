@@ -50,7 +50,9 @@ interface StationDetailPanelProps {
   route?: RouteResponse | null;
   routeMode?: "CAR" | "SCOOTER";
   routeLoading?: boolean;
+  navigating?: boolean;
   onRequestRoute?: (mode: "CAR" | "SCOOTER") => void;
+  onToggleNavigation?: () => void;
   onClearRoute?: () => void;
   reviews?: StationReviewItem[];
   onSubmitReview?: (rating: number, comment: string) => Promise<void> | void;
@@ -70,7 +72,9 @@ export function StationDetailPanel({
   route = null,
   routeMode = "CAR",
   routeLoading = false,
+  navigating = false,
   onRequestRoute,
+  onToggleNavigation,
   onClearRoute,
   reviews = [],
   onSubmitReview,
@@ -257,7 +261,21 @@ export function StationDetailPanel({
                 {" · "}Nguồn {route.provider}
               </div>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onToggleNavigation && (
+                <button
+                  type="button"
+                  onClick={onToggleNavigation}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold text-white transition-colors ${
+                    navigating
+                      ? "bg-rose-600 hover:bg-rose-500 animate-pulse"
+                      : "bg-sky-600 hover:bg-sky-500"
+                  }`}
+                >
+                  <Navigation className="h-3 w-3" />
+                  <span>{navigating ? "Dừng GPS" : "Bắt đầu dẫn đường (GPS)"}</span>
+                </button>
+              )}
               {onRequestRoute && (
                 <div className="inline-flex rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 p-0.5 text-[11px] font-semibold">
                   <button

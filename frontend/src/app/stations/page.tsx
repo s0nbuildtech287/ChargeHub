@@ -18,9 +18,16 @@ import {
   ChevronDown,
   BatteryCharging,
   MapPin,
+  Route as RouteIcon,
 } from "lucide-react";
 import { ReportStationModal } from "@/components/stations/ReportStationModal";
 import { StationDetailPanel } from "@/components/stations/StationDetailPanel";
+import { TripPlannerPanel } from "@/components/stations/TripPlannerPanel";
+import {
+  estimateCurrentStep,
+  haversineKm,
+  pointToPolylineMetrics,
+} from "@/lib/geoUtils";
 import {
   ParsedVoiceIntent,
   speakVietnamese,
@@ -134,6 +141,15 @@ function StationsContent() {
   const [locating, setLocating] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [fetchVersion, setFetchVersion] = useState(0);
+  const [showTripPlanner, setShowTripPlanner] = useState(false);
+  const [navigating, setNavigating] = useState(false);
+  const [navHud, setNavHud] = useState<{
+    instruction: string;
+    metersToTurn: number;
+    offRoute: boolean;
+  } | null>(null);
+  const lastRerouteRef = useRef(0);
+  const lastSpokenStepRef = useRef(-1);
   const pendingVoiceRef = useRef<ParsedVoiceIntent | null>(null);
   const awaitingVoiceFetchRef = useRef(false);
 
@@ -529,6 +545,92 @@ function StationsContent() {
     return () => clearTimeout(timer);
   }, [fetchVersion, displayedStations, voiceMuted, vehicleFilter, handleRequestRoute, showNotice]);
 
+  useEffect(() => {
+    if (!navigating || !activeRoute || !selected) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      const t = setTimeout(() => {
+        showNotice("Thiết bị không hỗ trợ GPS liên tục.");
+        setNavigating(false);
+      }, 0);
+      return () => clearTimeout(t);
+    }
+
+    lastSpokenStepRef.current = -1;
+    const initTimer = setTimeout(() => {
+      const firstStep = activeRoute.steps?.[0];
+      if (firstStep) {
+        setNavHud({
+          instruction: firstStep.instruction,
+          metersToTurn: Math.round((firstStep.distanceKm || 0) * 1000),
+          offRoute: false,
+        });
+        if (!voiceMuted) {
+          speakVietnamese(`Bắt đầu dẫn đường. ${firstStep.instruction}`);
+        }
+      }
+    }, 0);
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setUserLocation({ lat, lng });
+        setSearchFly({ center: [lat, lng], zoom: 16 });
+
+        const distDestKm = haversineKm(lat, lng, selected.lat, selected.lng);
+        if (distDestKm < 0.06) {
+          if (!voiceMuted) speakVietnamese("Bạn đã đến trạm sạc đích.");
+          showNotice("Bạn đã đến trạm sạc đích!");
+          setNavigating(false);
+          setNavHud(null);
+          return;
+        }
+
+        const metrics = pointToPolylineMetrics(lat, lng, activeRoute.coordinates);
+        const isOffRoute = metrics.distanceMeters > 85;
+        if (isOffRoute && Date.now() - lastRerouteRef.current > 10000) {
+          lastRerouteRef.current = Date.now();
+          if (!voiceMuted) {
+            speakVietnamese("Bạn đang đi lệch tuyến, đang tính lại đường đi.");
+          }
+          void handleRequestRoute(selected, activeRoute.mode);
+        }
+
+        const { stepIndex, metersToNextTurn } = estimateCurrentStep(
+          metrics.alongKm,
+          activeRoute
+        );
+        const step = activeRoute.steps?.[stepIndex];
+        if (step) {
+          setNavHud({
+            instruction: step.instruction,
+            metersToTurn: metersToNextTurn,
+            offRoute: isOffRoute,
+          });
+          if (stepIndex !== lastSpokenStepRef.current && metersToNextTurn <= 150) {
+            lastSpokenStepRef.current = stepIndex;
+            if (!voiceMuted) {
+              speakVietnamese(
+                metersToNextTurn > 20
+                  ? `Còn ${metersToNextTurn} mét, ${step.instruction}`
+                  : step.instruction
+              );
+            }
+          }
+        }
+      },
+      () => {
+        showNotice("Không lấy được tín hiệu GPS liên tục.");
+      },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
+    );
+
+    return () => {
+      clearTimeout(initTimer);
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [navigating, activeRoute, selected, voiceMuted, handleRequestRoute, showNotice]);
+
   const handleReportStatus = (status: CrowdStatus) => {
     if (!selected) return;
     const targetStationId = selected.id;
@@ -744,6 +846,20 @@ function StationsContent() {
               </div>
             )}
 
+            <button
+              type="button"
+              onClick={() => setShowTripPlanner((v) => !v)}
+              title="Tìm trạm sạc dọc hành trình A → B"
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 font-semibold transition-colors ${
+                showTripPlanner
+                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-400"
+              }`}
+            >
+              <RouteIcon className="h-3.5 w-3.5" />
+              <span>A→B</span>
+            </button>
+
             {user && (
               <button
                 type="button"
@@ -816,6 +932,33 @@ function StationsContent() {
           )}
         </div>
 
+        {/* Optional EV Trip Planner A -> B */}
+        {showTripPlanner && (
+          <TripPlannerPanel
+            userLocation={userLocation}
+            onClose={() => setShowTripPlanner(false)}
+            onTripPlanned={(res) => {
+              setActiveRoute(res.route);
+              const stopStations = res.stops.map((s) => s.station);
+              if (stopStations.length > 0) {
+                setStations(stopStations);
+                setSelected(null);
+              }
+              setSearchFly({
+                center: [
+                  (res.fromLat + res.toLat) / 2,
+                  (res.fromLng + res.toLng) / 2,
+                ],
+                zoom: res.route.distanceKm > 250 ? 7 : 9,
+              });
+            }}
+            onSelectStop={(stationId) => {
+              const found = stations.find((s) => s.id === stationId);
+              if (found) handleMarkerSelect(found);
+            }}
+          />
+        )}
+
         {/* Station List or Selected Detail */}
         <div className="flex-1 overflow-y-auto">
           {selected ? (
@@ -832,14 +975,27 @@ function StationsContent() {
               onClose={() => {
                 setSelected(null);
                 setActiveRoute(null);
+                setNavigating(false);
+                setNavHud(null);
               }}
               route={activeRoute}
               routeMode={serviceFilter === "CHARGING_CAR" ? "CAR" : "SCOOTER"}
               routeLoading={routeLoading}
+              navigating={navigating}
+              onToggleNavigation={() => {
+                setNavigating((v) => {
+                  if (v) setNavHud(null);
+                  return !v;
+                });
+              }}
               onRequestRoute={(mode) => {
                 void handleRequestRoute(selected, mode);
               }}
-              onClearRoute={() => setActiveRoute(null)}
+              onClearRoute={() => {
+                setActiveRoute(null);
+                setNavigating(false);
+                setNavHud(null);
+              }}
               reviews={reviews}
               onSubmitReview={(rating, comment) => {
                 const targetId = selected.id;
@@ -1014,10 +1170,33 @@ function StationsContent() {
 
       {/* Map Canvas */}
       <section
-        className={`order-1 min-w-0 flex-1 lg:order-2 lg:block lg:h-full ${
+        className={`relative order-1 min-w-0 flex-1 lg:order-2 lg:block lg:h-full ${
           mobileTab === "map" ? (selected ? "h-[40vh]" : "block h-full") : "hidden"
         }`}
       >
+        {navigating && navHud && (
+          <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] -translate-x-1/2 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-emerald-400/50 bg-slate-950/90 backdrop-blur px-4 py-3 text-white shadow-2xl flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                {navHud.offRoute ? "Đang tính lại tuyến..." : `Còn ~${navHud.metersToTurn}m`}
+              </div>
+              <div className="text-sm font-bold leading-snug line-clamp-2 mt-0.5">
+                {navHud.instruction}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNavigating(false);
+                setNavHud(null);
+              }}
+              className="rounded-xl bg-rose-600 hover:bg-rose-500 px-3 py-1.5 text-xs font-bold text-white shrink-0"
+            >
+              Dừng
+            </button>
+          </div>
+        )}
         <StationMap
           stations={displayedStations}
           selectedStation={selected}

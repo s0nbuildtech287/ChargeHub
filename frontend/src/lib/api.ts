@@ -604,7 +604,50 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ transcript }),
     }),
+  planCorridorTrip: (params: {
+    from?: string;
+    to?: string;
+    fromLat?: number;
+    fromLng?: number;
+    toLat?: number;
+    toLng?: number;
+    mode?: "CAR" | "SCOOTER";
+    corridorKm?: number;
+    vehicleSlug?: string;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params.from) sp.set("from", params.from);
+    if (params.to) sp.set("to", params.to);
+    if (params.fromLat != null) sp.set("fromLat", String(params.fromLat));
+    if (params.fromLng != null) sp.set("fromLng", String(params.fromLng));
+    if (params.toLat != null) sp.set("toLat", String(params.toLat));
+    if (params.toLng != null) sp.set("toLng", String(params.toLng));
+    if (params.mode) sp.set("mode", params.mode);
+    if (params.corridorKm != null) sp.set("corridorKm", String(params.corridorKm));
+    if (params.vehicleSlug) sp.set("vehicleSlug", params.vehicleSlug);
+    return request<CorridorTripResult>(`/route/corridor?${sp.toString()}`);
+  },
 };
+
+export interface CorridorStop {
+  station: Station;
+  distanceToRouteKm: number;
+  distanceAlongRouteKm: number;
+  recommended: boolean;
+}
+
+export interface CorridorTripResult {
+  fromLabel: string;
+  toLabel: string;
+  fromLat: number;
+  fromLng: number;
+  toLat: number;
+  toLng: number;
+  vehicleName: string;
+  vehicleRangeKm: number;
+  route: RouteResponse;
+  stops: CorridorStop[];
+}
 
 export interface ForumPostItem {
   id: number;
