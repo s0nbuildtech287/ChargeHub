@@ -723,10 +723,10 @@ function StationsContent() {
           mobileTab === "list" ? "flex-1" : selected ? "h-[45vh]" : "hidden lg:flex"
         }`}
       >
-        <div className="border-b border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
-          {/* Search + Nearby + Report */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
+        <div className="border-b border-slate-200 dark:border-slate-800 p-3 space-y-2">
+          {/* Row 1: Spacious Search Input + Voice Controls */}
+          <div className="flex items-center gap-1.5">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 id="station-search"
@@ -735,7 +735,7 @@ function StationsContent() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Tìm tên đường, quận, hãng sạc..."
                 aria-label="Tìm trạm sạc"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-2 pl-9 pr-7 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-950"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 py-2 pl-9 pr-8 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-emerald-600 focus:bg-white dark:focus:bg-slate-950"
               />
               {query && (
                 <button
@@ -754,34 +754,11 @@ function StationsContent() {
               voiceMuted={voiceMuted}
               onToggleMute={() => setVoiceMuted((v) => !v)}
             />
-
-            <button
-              type="button"
-              onClick={requestNearbyLocation}
-              disabled={locating}
-              className={`inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold shrink-0 transition-colors ${
-                userLocation
-                  ? "bg-emerald-600 text-white"
-                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
-              }`}
-            >
-              <LocateFixed className="h-3.5 w-3.5" />
-              <span>{locating ? "Đang tìm..." : "Gần tôi"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => requireAuth(() => setShowAddModal(true))}
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Báo trạm</span>
-            </button>
           </div>
 
-          {/* Polished Full-Width Single Filter Row */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <div className="relative flex items-center w-[108px] shrink-0">
+          {/* Row 2: City + Service Type (+ Scooter Source) */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="relative flex items-center w-[112px] shrink-0">
               <MapPin className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={city}
@@ -805,11 +782,7 @@ function StationsContent() {
               <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
             </div>
 
-            <div
-              className={`relative flex items-center ${
-                serviceFilter === "CHARGING_SCOOTER" ? "flex-1 min-w-0" : "shrink-0"
-              }`}
-            >
+            <div className="relative flex flex-1 min-w-[140px] items-center">
               <BatteryCharging className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <select
                 value={serviceFilter}
@@ -820,9 +793,7 @@ function StationsContent() {
                     setScooterSourceFilter("PRIVATE");
                   }
                 }}
-                className={`h-8 appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer ${
-                  serviceFilter === "CHARGING_SCOOTER" ? "w-full pr-5" : "pr-6"
-                }`}
+                className="h-8 w-full appearance-none truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pl-6 pr-5 font-semibold text-slate-800 dark:text-slate-100 outline-none transition-colors hover:border-emerald-500/60 focus:border-emerald-600 cursor-pointer"
               >
                 <option value="CHARGING_CAR">Trạm sạc ô tô</option>
                 <option value="CHARGING_SCOOTER">Trạm sạc xe máy điện</option>
@@ -832,7 +803,7 @@ function StationsContent() {
             </div>
 
             {serviceFilter === "CHARGING_SCOOTER" && (
-              <div className="relative flex items-center w-[114px] shrink-0">
+              <div className="relative flex items-center w-[116px] shrink-0">
                 <select
                   value={scooterSourceFilter}
                   aria-label="Lọc nguồn trạm sạc xe máy điện"
@@ -845,6 +816,23 @@ function StationsContent() {
                 <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-slate-400" />
               </div>
             )}
+          </div>
+
+          {/* Row 3: Quick Action Pills (wrap cleanly, never clip) */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={requestNearbyLocation}
+              disabled={locating}
+              className={`inline-flex h-8 items-center gap-1 rounded-xl px-2.5 font-semibold shrink-0 transition-colors ${
+                userLocation
+                  ? "bg-emerald-600 text-white"
+                  : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100"
+              }`}
+            >
+              <LocateFixed className="h-3.5 w-3.5" />
+              <span>{locating ? "Đang tìm..." : "Gần tôi"}</span>
+            </button>
 
             <button
               type="button"
@@ -857,7 +845,7 @@ function StationsContent() {
               }`}
             >
               <RouteIcon className="h-3.5 w-3.5" />
-              <span>A→B</span>
+              <span>Hành trình A→B</span>
             </button>
 
             {user && (
@@ -876,6 +864,15 @@ function StationsContent() {
                 <span>Đã lưu</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => requireAuth(() => setShowAddModal(true))}
+              className="ml-auto inline-flex h-8 items-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-800 px-2.5 font-semibold text-white hover:bg-slate-800 shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Báo trạm</span>
+            </button>
           </div>
 
           {/* Nearby Radius Controls */}

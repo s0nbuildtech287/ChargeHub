@@ -305,7 +305,7 @@ export function VoiceSearchButton({
       </button>
 
       {(listening || processingAi || transcript || errorMsg) && (
-        <div className="absolute left-0 top-11 z-50 w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs shadow-xl">
+        <div className="absolute right-0 top-11 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 text-xs shadow-xl">
           {errorMsg ? (
             <span className="text-rose-600 dark:text-rose-400 font-medium">{errorMsg}</span>
           ) : listening ? (
