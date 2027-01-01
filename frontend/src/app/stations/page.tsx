@@ -150,6 +150,7 @@ function StationsContent() {
   } | null>(null);
   const lastRerouteRef = useRef(0);
   const lastSpokenStepRef = useRef(-1);
+  const corridorActiveRef = useRef(false);
   const pendingVoiceRef = useRef<ParsedVoiceIntent | null>(null);
   const awaitingVoiceFetchRef = useRef(false);
 
@@ -933,8 +934,12 @@ function StationsContent() {
         {showTripPlanner && (
           <TripPlannerPanel
             userLocation={userLocation}
-            onClose={() => setShowTripPlanner(false)}
+            onClose={() => {
+              corridorActiveRef.current = false;
+              setShowTripPlanner(false);
+            }}
             onTripPlanned={(res) => {
+              corridorActiveRef.current = true;
               setActiveRoute(res.route);
               const stopStations = res.stops.map((s) => s.station);
               if (stopStations.length > 0) {
@@ -1204,7 +1209,12 @@ function StationsContent() {
           routeCoordinates={activeRoute?.coordinates ?? null}
           onSelect={handleMarkerSelect}
           onBoundsChange={(b) => {
-            if (debouncedQueryRef.current || userLocationRef.current) return;
+            if (
+              debouncedQueryRef.current ||
+              userLocationRef.current ||
+              corridorActiveRef.current
+            )
+              return;
             setViewportBounds(b);
           }}
         />

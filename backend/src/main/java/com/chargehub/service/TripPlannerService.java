@@ -205,15 +205,45 @@ public class TripPlannerService {
             }
         }
 
-        // Cap returned corridor stations to 60 evenly/closest-prioritized so UI stays fast
-        List<CorridorStop> finalStops = candidates.stream()
+        // Sample stops evenly along the ENTIRE route so inner-city clusters at km 0 don't crowd out the rest
+        int bucketCount = 30;
+        double totalLen = Math.max(1.0, route.distanceKm());
+        double bucketSize = totalLen / bucketCount;
+        Map<Integer, List<CorridorStop>> buckets = new TreeMap<>();
+        for (CorridorStop c : candidates) {
+            int b = Math.min(bucketCount - 1, Math.max(0, (int) (c.distanceAlongRouteKm() / bucketSize)));
+            buckets.computeIfAbsent(b, k -> new ArrayList<>()).add(c);
+        }
+
+        List<CorridorStop> sampledStops = new ArrayList<>();
+        Set<Long> addedIds = new HashSet<>();
+        for (List<CorridorStop> group : buckets.values()) {
+            group.sort(Comparator
+                    .comparing((CorridorStop c) -> !recommendedIds.contains(c.station().getId()))
+                    .thenComparingDouble(CorridorStop::distanceToRouteKm));
+            int take = Math.min(2, group.size());
+            for (int i = 0; i < take; i++) {
+                CorridorStop c = group.get(i);
+                if (addedIds.add(c.station().getId())) {
+                    sampledStops.add(c);
+                }
+            }
+        }
+        // Ensure all recommended stops are included
+        for (CorridorStop c : candidates) {
+            if (recommendedIds.contains(c.station().getId()) && addedIds.add(c.station().getId())) {
+                sampledStops.add(c);
+            }
+        }
+
+        List<CorridorStop> finalStops = sampledStops.stream()
+                .sorted(Comparator.comparingDouble(CorridorStop::distanceAlongRouteKm))
                 .map(c -> new CorridorStop(
                         c.station(),
                         c.distanceToRouteKm(),
                         c.distanceAlongRouteKm(),
                         recommendedIds.contains(c.station().getId())
                 ))
-                .limit(60)
                 .toList();
 
         return new CorridorTripResult(
