@@ -1,5 +1,6 @@
 package com.chargehub.web;
 
+import com.chargehub.domain.Station;
 import com.chargehub.repository.EvModelRepository;
 import com.chargehub.repository.StationRepository;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -10,6 +11,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.*;
 
@@ -51,7 +53,8 @@ public class ChatController {
 
         String geminiKey = System.getenv("GEMINI_API_KEY");
         if (hasText(geminiKey)) {
-            String aiReply = callGemini(geminiKey, userMessage);
+            String realStationContext = findMatchingStationsContext(userMessage);
+            String aiReply = callGemini(geminiKey, userMessage, realStationContext);
             if (aiReply != null) {
                 return Map.of("reply", aiReply, "hasApiKey", true, "mode", "GEMINI");
             }
@@ -72,13 +75,20 @@ public class ChatController {
         );
     }
 
-    private String callGemini(String apiKey, String prompt) {
+    private String callGemini(String apiKey, String prompt, String stationContext) {
         try {
-            String systemContext = "Bạn là Trợ lý AI của ChargeHub Việt Nam (nền tảng tra cứu trạm sạc V-Green, tủ đổi pin, trạm sạc xe máy điện và danh mục ô tô/xe máy điện VinFast). Trả lời ngắn gọn, thân thiện bằng tiếng Việt. Trình bày gọn gàng bằng gạch đầu dòng ngắn, hạn chế dùng ký tự markdown ** hoặc * rườm rà.";
+            String systemContext = "Bạn là Trợ lý AI của ChargeHub Việt Nam (nền tảng tra cứu trạm sạc V-Green, tủ đổi pin, trạm sạc xe máy điện và danh mục ô tô/xe máy điện VinFast). Trả lời đầy đủ ý, ngắn gọn, thân thiện bằng tiếng Việt. Trình bày bằng gạch đầu dòng ngắn, không dùng ký tự ** hoặc * rườm rà.";
+            String fullPrompt = systemContext
+                    + (stationContext.isEmpty() ? "" : "\n\n" + stationContext)
+                    + "\n\nNgười dùng: " + prompt;
             Map<String, Object> body = Map.of(
                     "contents", List.of(Map.of(
-                            "parts", List.of(Map.of("text", systemContext + "\n\nNgười dùng: " + prompt))
-                    ))
+                            "parts", List.of(Map.of("text", fullPrompt))
+                    )),
+                    "generationConfig", Map.of(
+                            "maxOutputTokens", 1024,
+                            "temperature", 0.4
+                    )
             );
             String json = objectMapper.writeValueAsString(body);
             HttpRequest req = HttpRequest.newBuilder()
@@ -90,14 +100,60 @@ public class ChatController {
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() == 200) {
                 JsonNode root = objectMapper.readTree(res.body());
-                JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
-                if (!textNode.isMissingNode() && !textNode.asText().isBlank()) {
-                    return textNode.asText().trim();
+                JsonNode parts = root.path("candidates").path(0).path("content").path("parts");
+                if (parts.isArray()) {
+                    StringBuilder sb = new StringBuilder();
+                    for (JsonNode p : parts) {
+                        if (p.path("thought").asBoolean(false)) continue;
+                        String t = p.path("text").asText("");
+                        if (!t.isBlank()) {
+                            if (sb.length() > 0) sb.append("\n");
+                            sb.append(t.trim());
+                        }
+                    }
+                    if (sb.length() > 0) return sb.toString();
                 }
             }
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+    private String findMatchingStationsContext(String raw) {
+        String norm = normalize(raw);
+        if (!norm.contains("tram") && !norm.contains("sac") && !norm.contains("doi pin")) {
+            return "";
+        }
+        String cleaned = norm
+                .replaceAll("\\b(tim kiem|tim|kiem|cho toi|cho minh|cho tao|giup|o dau|gan day|tram sac|tram|sac|tu doi pin|doi pin|vinfast|v-green|o|tai|khu vuc)\\b", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (cleaned.length() < 2) return "";
+
+        List<Station> matches = stationRepository.findAll().stream()
+                .filter(s -> normalize(s.getAddress()).contains(cleaned)
+                        || normalize(s.getCity()).contains(cleaned)
+                        || normalize(s.getName()).contains(cleaned))
+                .limit(5)
+                .toList();
+
+        if (matches.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder("Dữ liệu trạm thực tế trong hệ thống ChargeHub khớp với \"" + cleaned + "\" (hãy liệt kê cụ thể tên & địa chỉ bên dưới cho người dùng):\n");
+        for (Station s : matches) {
+            sb.append("- ").append(s.getName())
+              .append(" | Địa chỉ: ").append(s.getAddress() != null && !s.getAddress().isBlank() ? s.getAddress() : s.getCity())
+              .append(" | Loại: ").append(s.getVehicleSupport())
+              .append("\n");
+        }
+        return sb.toString();
+    }
+
+    private String normalize(String input) {
+        if (input == null) return "";
+        String d = Normalizer.normalize(input, Normalizer.Form.NFD);
+        return d.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd').replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT).trim();
     }
 
     private String callOpenAi(String apiKey, String prompt) {
