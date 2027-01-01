@@ -150,6 +150,7 @@ function StationsContent() {
   const [navHud, setNavHud] = useState<{
     instruction: string;
     metersToTurn: number;
+    remainingKm: number;
     offRoute: boolean;
   } | null>(null);
   const lastRerouteRef = useRef(0);
@@ -574,6 +575,7 @@ function StationsContent() {
         setNavHud({
           instruction: displayInst,
           metersToTurn: Math.round((firstStep.distanceKm || 0) * 1000),
+          remainingKm: activeRoute.distanceKm,
           offRoute: false,
         });
         if (!voiceMuted) {
@@ -621,9 +623,11 @@ function StationsContent() {
             stepIndex === 0 && nextAfter
               ? `${step.instruction} Sau đó: ${nextAfter.instruction}`
               : step.instruction;
+          const remKm = Math.max(0, Math.round((metrics.totalKm - metrics.alongKm) * 10) / 10);
           setNavHud({
             instruction: displayInst,
             metersToTurn: metersToNextTurn,
+            remainingKm: remKm,
             offRoute: isOffRoute,
           });
           if (stepIndex > 0 && stepIndex !== lastSpokenStepRef.current && metersToNextTurn <= 150) {
@@ -1230,7 +1234,9 @@ function StationsContent() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
-                {navHud.offRoute ? "Đang tính lại tuyến..." : `Còn ~${navHud.metersToTurn}m`}
+                {navHud.offRoute
+                  ? "Đang tính lại tuyến..."
+                  : `Rẽ sau ~${navHud.metersToTurn}m · Còn ${navHud.remainingKm.toFixed(1)} km tới đích`}
               </div>
               <div className="text-sm font-bold leading-snug line-clamp-2 mt-0.5">
                 {navHud.instruction}
