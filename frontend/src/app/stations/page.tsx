@@ -1207,7 +1207,7 @@ function StationsContent() {
           mobileTab === "map" ? (selected ? "h-[40vh]" : "block h-full") : "hidden"
         }`}
       >
-        {navigating && navHud && (
+        {navigating && navHud ? (
           <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] -translate-x-1/2 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-emerald-400/50 bg-slate-950/90 backdrop-blur px-4 py-3 text-white shadow-2xl flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
@@ -1229,7 +1229,43 @@ function StationsContent() {
               Dừng
             </button>
           </div>
-        )}
+        ) : activeRoute ? (
+          <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] -translate-x-1/2 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-950/95 backdrop-blur px-3.5 py-2.5 shadow-xl flex items-center justify-between gap-2.5">
+            <div className="min-w-0 text-xs">
+              <div className="font-extrabold text-slate-900 dark:text-slate-50 tabular-nums truncate">
+                {activeRoute.distanceKm} km · ~{activeRoute.durationMinutes} phút
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {activeRoute.mode === "SCOOTER" ? "Xe máy (tránh cao tốc)" : "Ô tô điện"}
+                {selected ? ` → ${formatStationTitle(selected)}` : ""}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {selected && (
+                <button
+                  type="button"
+                  onClick={() => setNavigating(true)}
+                  className="inline-flex items-center gap-1 rounded-xl bg-sky-600 hover:bg-sky-500 px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>Bắt đầu</span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Đóng tuyến đường"
+                onClick={() => {
+                  setActiveRoute(null);
+                  setNavigating(false);
+                  setNavHud(null);
+                }}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : null}
         <StationMap
           stations={displayedStations}
           selectedStation={selected}
