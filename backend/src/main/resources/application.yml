@@ -32,4 +32,4 @@ chargehub:
     api-key: ${DILAB_API_KEY:}
     base-url: https://api.dilab.vn/v1/open/stations
   host:
-    access-code: ${HOST_ACCESS_CODE:chargehub2026}
+    access-code: ${HOST_ACCESS_CODE:123456}

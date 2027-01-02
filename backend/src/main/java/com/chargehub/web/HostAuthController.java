@@ -16,7 +16,7 @@ public class HostAuthController {
 
     public record LoginRequest(String accessCode) {}
 
-    @Value("${chargehub.host.access-code:chargehub2026}")
+    @Value("${chargehub.host.access-code:123456}")
     private String configuredAccessCode;
 
     @PostMapping("/login")
