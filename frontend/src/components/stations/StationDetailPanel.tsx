@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { ChargePortWidget } from "@/components/charging/ChargePortWidget";
 import {
   AlertTriangle,
   Camera,
@@ -81,6 +81,7 @@ export function StationDetailPanel({
 }: StationDetailPanelProps) {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
+  const [chargingPortCode, setChargingPortCode] = useState<string | null>(null);
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const photos = useMemo<string[]>(() => {
@@ -414,8 +415,9 @@ export function StationDetailPanel({
                             : "Bảo trì"}
                     </div>
                   </div>
-                  <Link
-                    href={`/charge/${p.portCode}`}
+                  <button
+                    type="button"
+                    onClick={() => setChargingPortCode(p.portCode)}
                     className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                       idle
                         ? "bg-emerald-600 text-white hover:bg-emerald-700"
@@ -423,7 +425,7 @@ export function StationDetailPanel({
                     }`}
                   >
                     {idle ? "Sạc ngay" : "Xem"}
-                  </Link>
+                  </button>
                 </div>
               );
             })}
@@ -665,6 +667,21 @@ export function StationDetailPanel({
       >
         Xem danh sách ({totalDisplayed} điểm)
       </button>
+
+      {chargingPortCode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+        >
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-50 dark:bg-slate-950 p-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <ChargePortWidget
+              portCode={chargingPortCode}
+              onClose={() => setChargingPortCode(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
