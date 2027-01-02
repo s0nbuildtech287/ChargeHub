@@ -1,7 +1,15 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { API_BASE } from './config';
-import type { AppUser, ChatResponse, RouteResponse, Station, Vehicle } from './types';
+import type {
+  AppUser,
+  ChatResponse,
+  ForumPost,
+  RouteResponse,
+  Station,
+  StationStats,
+  Vehicle,
+} from './types';
 
 const TOKEN_KEY = 'ch_mobile_token';
 
@@ -100,6 +108,16 @@ export const mobileApi = {
     });
     return request<RouteResponse>(`/api/route?${q.toString()}`);
   },
+
+  getStats: () => request<StationStats>('/api/stations/stats'),
+
+  listForumPosts: () => request<ForumPost[]>('/api/forum/posts'),
+
+  createForumPost: (title: string, content: string, category = 'CHIA_SE') =>
+    request<ForumPost>('/api/forum/posts', {
+      method: 'POST',
+      body: JSON.stringify({ title, content, category }),
+    }),
 
   listVehicles: (vehicleType?: string) => {
     const q = vehicleType ? `?vehicleType=${encodeURIComponent(vehicleType)}` : '';

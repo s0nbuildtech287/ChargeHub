@@ -72,3 +72,22 @@ export type ChatResponse = {
   reply: string;
   mode?: string;
 };
+
+export type StationStats = {
+  total: number;
+  vgreen: number;
+  publicOther: number;
+  community: number;
+};
+
+export type ForumPost = {
+  id: number;
+  title: string;
+  content: string;
+  category: string;
+  authorId: number;
+  authorName: string;
+  likeCount: number;
+  commentCount: number;
+  createdAt: string;
+};
