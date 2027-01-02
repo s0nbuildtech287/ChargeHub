@@ -91,6 +91,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     try {
       const res = await api.getMe();
+      if (!res.user) {
+        setUser(null);
+        setFavoriteIds([]);
+        setSavedStations([]);
+        return;
+      }
       setUser(res.user);
       setEditName(res.user.displayName);
       await syncLegacyFavoritesAndLoad();

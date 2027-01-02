@@ -62,8 +62,8 @@ public class UserAuthController {
 
     @GetMapping("/me")
     public Map<String, Object> me(HttpServletRequest httpReq) {
-        AppUser user = authService.requireUser(httpReq);
-        return Map.of("user", user);
+        AppUser user = authService.resolveUser(httpReq).orElse(null);
+        return java.util.Collections.singletonMap("user", user);
     }
 
     private void setSessionCookie(HttpServletResponse res, String value, Duration maxAge) {
