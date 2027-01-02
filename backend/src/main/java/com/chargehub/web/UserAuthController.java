@@ -37,7 +37,7 @@ public class UserAuthController {
         rateLimitService.checkLimit("auth:" + httpReq.getRemoteAddr(), 15, 300);
         UserSession session = authService.register(req.email(), req.password(), req.displayName());
         setSessionCookie(httpRes, session.getToken(), Duration.ofDays(30));
-        return Map.of("user", session.getUser());
+        return Map.of("user", session.getUser(), "token", session.getToken());
     }
 
     @PostMapping("/login")
@@ -49,12 +49,12 @@ public class UserAuthController {
         rateLimitService.checkLimit("auth:" + httpReq.getRemoteAddr(), 15, 300);
         UserSession session = authService.login(req.email(), req.password());
         setSessionCookie(httpRes, session.getToken(), Duration.ofDays(30));
-        return Map.of("user", session.getUser());
+        return Map.of("user", session.getUser(), "token", session.getToken());
     }
 
     @PostMapping("/logout")
     public Map<String, Object> logout(HttpServletRequest httpReq, HttpServletResponse httpRes) {
-        String token = authService.extractCookie(httpReq, UserAuthService.SESSION_COOKIE);
+        String token = authService.extractToken(httpReq);
         authService.logout(token);
         setSessionCookie(httpRes, "", Duration.ZERO);
         return Map.of("ok", true);

@@ -100,7 +100,7 @@ public class UserAuthService {
     }
 
     public Optional<AppUser> resolveUser(HttpServletRequest req) {
-        String token = extractCookie(req, SESSION_COOKIE);
+        String token = extractToken(req);
         if (token == null || token.isBlank()) return Optional.empty();
         return sessionRepository.findByToken(token)
                 .filter(s -> s.getExpiresAt().isAfter(Instant.now()))
@@ -111,6 +111,15 @@ public class UserAuthService {
         return resolveUser(req).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập để thực hiện thao tác này.")
         );
+    }
+
+    public String extractToken(HttpServletRequest req) {
+        String auth = req.getHeader("Authorization");
+        if (auth != null && auth.startsWith("Bearer ")) {
+            String bearer = auth.substring(7).trim();
+            if (!bearer.isEmpty()) return bearer;
+        }
+        return extractCookie(req, SESSION_COOKIE);
     }
 
     public String extractCookie(HttpServletRequest req, String name) {
