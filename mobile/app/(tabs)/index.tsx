@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { ChargeHubHeader } from '@/components/ChargeHubHeader';
+import { VietnamHeroMap } from '@/components/VietnamHeroMap';
 import { mobileApi } from '@/lib/api';
 import { useTheme } from '@/lib/ThemeContext';
 import type { StationStats } from '@/lib/types';
@@ -164,6 +165,8 @@ export default function DiscoverScreen() {
               </Text>
             </View>
           </View>
+
+          <VietnamHeroMap />
         </View>
 
         {/* Mini EV vs Gas Calculator */}
