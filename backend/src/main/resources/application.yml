@@ -20,9 +20,9 @@ spring:
 
 chargehub:
   vietqr:
-    bank-bin: "970422" # MB Bank default
-    account-no: "0901234567"
-    account-name: "CHARGEHUB VIETNAM"
+    bank-bin: "970422" # MB Bank
+    account-no: "8350132872007"
+    account-name: "BUI XUAN SON"
   pricing:
     default-vnd-per-kwh: 4000
     platform-fee-percent: 10

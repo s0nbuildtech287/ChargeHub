@@ -137,17 +137,24 @@ public class HostController {
 
     private boolean isNewsHeadlineStation(Station s) {
         if ("NEWS_AGENT".equalsIgnoreCase(s.getDataSource())) return true;
+        if ("Toàn quốc".equalsIgnoreCase(s.getCity())) return true;
+        String addr = s.getAddress() == null ? "" : s.getAddress().toLowerCase();
+        if (addr.startsWith("bidv, 37, phố nguyễn du")) return true;
         String n = s.getName() == null ? "" : s.getName().toLowerCase();
         return n.contains("vov.vn")
                 || n.contains("vnexpress")
                 || n.contains("báo dân trí")
                 || n.contains("báo công thương")
                 || n.contains("genz việt")
+                || n.contains("- soha")
+                || n.contains("vietnamnet")
+                || n.contains("tuổi trẻ")
+                || n.contains("khai trương")
+                || n.contains("siêu trạm")
                 || n.contains("đề xuất miễn phí")
                 || n.contains("ưu đãi thuế")
                 || n.contains("tỷ phú phạm nhật vượng")
                 || n.contains("podcast")
-                || n.contains("đồng loạt khai trương 10 siêu trạm")
                 || n.contains("thêm hàng chục nghìn tủ đổi pin");
     }
 
