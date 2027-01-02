@@ -62,7 +62,9 @@ public class HostController {
 
     @GetMapping("/overview")
     public Map<String, Object> overview() {
-        List<Station> chargeHubStations = stationRepository.findBySourceType(Station.SourceType.CHARGEHUB);
+        List<Station> chargeHubStations = stationRepository.findBySourceTypeIn(
+                List.of(Station.SourceType.CHARGEHUB, Station.SourceType.COMMUNITY)
+        );
         List<ChargingSession> activeSessions = sessionRepository.findByStatus(ChargingSession.SessionStatus.ACTIVE);
         List<TransactionRecord> recentTxs = transactionRepository.findTop20ByOrderByCreatedAtDesc();
         List<StationNewsLead> pendingLeads = leadRepository.findTop25ByStatusOrderByCreatedAtDesc(StationNewsLead.LeadStatus.PENDING);

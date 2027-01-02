@@ -11,6 +11,7 @@ public interface StationRepository extends JpaRepository<Station, Long> {
     Optional<Station> findByExternalOsmId(String externalOsmId);
     List<Station> findByCityIgnoreCase(String city);
     List<Station> findBySourceType(Station.SourceType sourceType);
+    List<Station> findBySourceTypeIn(List<Station.SourceType> sourceTypes);
     long countBySourceType(Station.SourceType sourceType);
 
     @Query("SELECT s FROM Station s WHERE s.lat BETWEEN :minLat AND :maxLat AND s.lng BETWEEN :minLng AND :maxLng")
