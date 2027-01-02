@@ -753,13 +753,7 @@ function StationsContent() {
       {/* Left Sidebar: Compact Filters + Station Cards */}
       <section
         className={`order-2 flex w-full flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 lg:order-1 lg:w-[440px] lg:min-w-[440px] lg:max-w-[440px] lg:shrink-0 lg:h-full ${
-          navigating
-            ? "hidden lg:flex"
-            : mobileTab === "list"
-            ? "flex-1"
-            : selected
-            ? "h-[40vh]"
-            : "hidden lg:flex"
+          mobileTab === "list" ? "flex-1" : "hidden lg:flex"
         }`}
       >
         <div className="border-b border-slate-200 dark:border-slate-800 p-3 space-y-2">
@@ -1237,13 +1231,45 @@ function StationsContent() {
       {/* Map Canvas */}
       <section
         className={`relative order-1 min-w-0 flex-1 lg:order-2 lg:block lg:h-full ${
-          mobileTab === "map"
-            ? navigating || !selected
-              ? "block h-full"
-              : "h-[48vh]"
-            : "hidden"
+          mobileTab === "map" ? "block h-full" : "hidden"
         }`}
       >
+        {!navigating && !activeRoute && (
+          <div className="pointer-events-auto absolute top-3 left-3 right-3 z-[950] flex items-center gap-2 lg:hidden">
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm tên đường, quận, hãng sạc..."
+                aria-label="Tìm trạm sạc trên bản đồ"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-950/95 backdrop-blur py-2.5 pl-9 pr-8 text-sm text-slate-900 dark:text-slate-100 shadow-lg outline-none focus:border-emerald-600"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => requestNearbyLocation()}
+              disabled={locating}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold shadow-lg backdrop-blur border ${
+                userLocation
+                  ? "bg-emerald-600 text-white border-emerald-500"
+                  : "bg-white/95 dark:bg-slate-950/95 text-emerald-700 dark:text-emerald-400 border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              <LocateFixed className="h-4 w-4" />
+              <span>Gần tôi</span>
+            </button>
+          </div>
+        )}
         {navigating && navHud ? (
           <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] -translate-x-1/2 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-emerald-400/50 bg-slate-950/90 backdrop-blur px-4 py-3 text-white shadow-2xl flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1303,6 +1329,58 @@ function StationsContent() {
             </div>
           </div>
         ) : null}
+
+        {selected && !navigating && !activeRoute && (
+          <div className="pointer-events-auto absolute bottom-3 left-3 right-16 z-[1000] lg:hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-950/95 backdrop-blur p-3 shadow-2xl space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">
+                  {formatStationTitle(selected)}
+                </div>
+                {selected.address && (
+                  <div className="line-clamp-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {selected.address}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="rounded-lg p-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                {new Intl.NumberFormat("vi-VN").format(selected.pricePerKwhVnd || 3858)}đ/kWh
+                {selected.distanceKm != null ? ` · ${selected.distanceKm.toFixed(1)} km` : ""}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMobileTab("list")}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Chi tiết
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleRequestRoute(
+                      selected,
+                      serviceFilter === "CHARGING_CAR" ? "CAR" : "SCOOTER"
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  <Navigation className="h-3.5 w-3.5" />
+                  <span>Chỉ đường</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {(activeRoute || navigating) && (selected || routeTarget) && (navigating || !selected) && (
           <div className="pointer-events-auto absolute bottom-3 left-3 right-16 z-[1000] lg:left-1/2 lg:right-auto lg:-translate-x-1/2 lg:w-[calc(100%-2rem)] lg:max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-950/95 backdrop-blur px-3.5 py-2 shadow-xl flex items-center gap-2.5">

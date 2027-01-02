@@ -18,7 +18,6 @@ import {
   Alert,
   FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -148,7 +147,7 @@ export default function StationsScreen() {
       if (res.coordinates.length >= 2) {
         mapRef.current?.fitToCoordinates(
           res.coordinates.map(([latitude, longitude]) => ({ latitude, longitude })),
-          { edgePadding: { top: 90, right: 40, bottom: 90, left: 40 }, animated: true }
+          { edgePadding: { top: 90, right: 40, bottom: 130, left: 40 }, animated: true }
         );
       }
     } catch (e) {
@@ -231,113 +230,11 @@ export default function StationsScreen() {
     return '#0284c7';
   };
 
-  const renderFilterBar = () => (
-    <View
-      style={[
-        styles.filterSection,
-        { backgroundColor: colors.bg, borderBottomColor: colors.border },
-      ]}
-    >
-      <View
-        style={[
-          styles.searchBox,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        <Search color={colors.textMuted} size={16} />
-        <TextInput
-          style={[styles.searchInput, { color: colors.text }]}
-          placeholder="Tìm tên đường, quận, hãng sạc..."
-          placeholderTextColor={colors.textMuted}
-          value={query}
-          onChangeText={setQuery}
-        />
-        {query.length > 0 && (
-          <Pressable onPress={() => setQuery('')}>
-            <X color={colors.textMuted} size={16} />
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.pillRow}>
-        {(
-          [
-            { key: 'CAR', label: 'Ô tô điện' },
-            { key: 'SCOOTER', label: 'Xe máy điện' },
-            { key: 'SWAP', label: 'Tủ đổi pin' },
-          ] as const
-        ).map((item) => {
-          const active = service === item.key;
-          return (
-            <Pressable
-              key={item.key}
-              onPress={() => setService(item.key)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? '#059669' : colors.surface,
-                  borderColor: active ? '#059669' : colors.border,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: active ? '#ffffff' : colors.text,
-                  fontSize: 12,
-                  fontWeight: '700',
-                }}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-        <Pressable
-          onPress={() => void locateMe()}
-          style={[
-            styles.chip,
-            { backgroundColor: colors.accentSoft, borderColor: '#059669' },
-          ]}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <LocateFixed color="#10b981" size={13} />
-            <Text style={{ color: '#10b981', fontSize: 12, fontWeight: '700' }}>Gần tôi</Text>
-          </View>
-        </Pressable>
-      </View>
-
-      <View style={[styles.radiusBar, { backgroundColor: colors.accentSoft, borderColor: 'rgba(16,185,129,0.25)' }]}>
-        <Text style={{ color: colors.textMuted, fontSize: 11.5, fontWeight: '600' }}>Bán kính:</Text>
-        {[1, 3, 5, 10].map((r) => (
-          <Pressable
-            key={r}
-            onPress={() => setRadiusKm(r)}
-            style={[
-              styles.radChip,
-              radiusKm === r && { backgroundColor: '#059669' },
-            ]}
-          >
-            <Text
-              style={{
-                color: radiusKm === r ? '#ffffff' : colors.text,
-                fontSize: 11.5,
-                fontWeight: '700',
-              }}
-            >
-              {r} km
-            </Text>
-          </Pressable>
-        ))}
-        {loading && <ActivityIndicator size="small" color="#10b981" />}
-      </View>
-    </View>
-  );
-
   return (
     <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <ChargeHubHeader />
 
-      {/* Mobile Sub-Header matching Web: Count + [Bản đồ | Danh sách] */}
+      {/* Mobile Sub-Header: Count + [Bản đồ | Danh sách] */}
       <View
         style={[
           styles.subHeader,
@@ -394,230 +291,339 @@ export default function StationsScreen() {
 
       {mobileTab === 'map' ? (
         <View style={{ flex: 1 }}>
-          {/* Top Map Area */}
-          <View style={navigating ? { flex: 1 } : { height: '44%' }}>
-            <MapView
-              ref={mapRef}
-              provider={PROVIDER_DEFAULT}
-              userInterfaceStyle={theme}
-              style={StyleSheet.absoluteFill}
-              initialRegion={HANOI_REGION}
-              showsUserLocation
-              showsMyLocationButton={false}
-            >
-              {userLoc && (
-                <Circle
-                  center={{ latitude: userLoc.lat, longitude: userLoc.lng }}
-                  radius={radiusKm * 1000}
-                  strokeColor="rgba(16, 185, 129, 0.55)"
-                  fillColor="rgba(16, 185, 129, 0.08)"
-                />
-              )}
+          {/* FULL MAP */}
+          <MapView
+            ref={mapRef}
+            provider={PROVIDER_DEFAULT}
+            userInterfaceStyle={theme}
+            style={StyleSheet.absoluteFill}
+            initialRegion={HANOI_REGION}
+            showsUserLocation
+            showsMyLocationButton={false}
+          >
+            {userLoc && (
+              <Circle
+                center={{ latitude: userLoc.lat, longitude: userLoc.lng }}
+                radius={radiusKm * 1000}
+                strokeColor="rgba(16, 185, 129, 0.55)"
+                fillColor="rgba(16, 185, 129, 0.08)"
+              />
+            )}
 
-              {stations.map((st) => {
-                const isSwap = st.facilityType === 'BATTERY_SWAP' || service === 'SWAP';
-                const isSelected = selected?.id === st.id;
-                return (
-                  <Marker
-                    key={st.id}
-                    coordinate={{ latitude: st.lat, longitude: st.lng }}
-                    onPress={() => setSelected(st)}
-                    tracksViewChanges={false}
-                  >
-                    <View
-                      style={[
-                        styles.customPin,
-                        {
-                          backgroundColor: pinBg(st),
-                          borderColor: isSelected ? '#ffffff' : 'rgba(255,255,255,0.85)',
-                          transform: [{ scale: isSelected ? 1.2 : 1 }],
-                        },
-                      ]}
-                    >
-                      <Text style={styles.customPinText}>{isSwap ? 'P' : 'V'}</Text>
-                    </View>
-                  </Marker>
-                );
-              })}
-
-              {route && route.coordinates.length >= 2 && (
-                <Polyline
-                  coordinates={route.coordinates.map(([latitude, longitude]) => ({
-                    latitude,
-                    longitude,
-                  }))}
-                  strokeColor="#0ea5e9"
-                  strokeWidth={5}
-                />
-              )}
-            </MapView>
-
-            {/* Floating Route / Navigation HUD */}
-            {navigating && navHud ? (
-              <View style={styles.navHud}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.navHudMeta}>
-                    RẼ SAU ~{navHud.metersToTurn}M · CÒN {navHud.remainingKm.toFixed(1)} KM TỚI ĐÍCH
-                  </Text>
-                  <Text style={styles.navHudInst} numberOfLines={2}>
-                    {navHud.instruction}
-                  </Text>
-                </View>
-                <Pressable onPress={() => setVoiceMuted((m) => !m)} style={styles.iconBtnDark}>
-                  {voiceMuted ? (
-                    <VolumeX color="#fff" size={17} />
-                  ) : (
-                    <Volume2 color="#34d399" size={17} />
-                  )}
-                </Pressable>
-                <Pressable onPress={() => setNavigating(false)} style={styles.stopBtn}>
-                  <Text style={styles.stopBtnText}>Dừng</Text>
-                </Pressable>
-              </View>
-            ) : route ? (
-              <View
-                style={[
-                  styles.routeBanner,
-                  { backgroundColor: 'rgba(15,23,42,0.94)', borderColor: '#334155' },
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.routeTitle}>
-                    {route.distanceKm} km · ~{route.durationMinutes} phút
-                  </Text>
-                  <Text style={styles.routeSub} numberOfLines={1}>
-                    {route.mode === 'SCOOTER' ? 'Xe máy (tránh cao tốc)' : 'Ô tô điện'}
-                    {routeTarget ? ` → ${routeTarget.name}` : ''}
-                  </Text>
-                </View>
-                <Pressable onPress={() => setNavigating(true)} style={styles.startBtn}>
-                  <Navigation color="#fff" size={13} />
-                  <Text style={styles.startBtnText}>Bắt đầu</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    setRoute(null);
-                    setNavigating(false);
-                  }}
-                  style={{ padding: 5 }}
+            {stations.map((st) => {
+              const isSwap = st.facilityType === 'BATTERY_SWAP' || service === 'SWAP';
+              const isSelected = selected?.id === st.id;
+              return (
+                <Marker
+                  key={st.id}
+                  coordinate={{ latitude: st.lat, longitude: st.lng }}
+                  onPress={() => setSelected(st)}
+                  tracksViewChanges={false}
                 >
-                  <X color="#94a3b8" size={17} />
-                </Pressable>
-              </View>
-            ) : null}
+                  <View
+                    style={[
+                      styles.customPin,
+                      {
+                        backgroundColor: pinBg(st),
+                        borderColor: isSelected ? '#ffffff' : 'rgba(255,255,255,0.85)',
+                        transform: [{ scale: isSelected ? 1.2 : 1 }],
+                      },
+                    ]}
+                  >
+                    <Text style={styles.customPinText}>{isSwap ? 'P' : 'V'}</Text>
+                  </View>
+                </Marker>
+              );
+            })}
 
-            {/* Bottom Destination Bar when navigating */}
-            {navigating && (selected || routeTarget) && (
+            {route && route.coordinates.length >= 2 && (
+              <Polyline
+                coordinates={route.coordinates.map(([latitude, longitude]) => ({
+                  latitude,
+                  longitude,
+                }))}
+                strokeColor="#0ea5e9"
+                strokeWidth={5}
+              />
+            )}
+          </MapView>
+
+          {/* Top Floating Search + Gần tôi (when not routing/navigating) */}
+          {!navigating && !route && (
+            <View style={styles.floatingTop}>
               <View
                 style={[
-                  styles.destBar,
+                  styles.floatingSearch,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <View style={[styles.destIcon, { backgroundColor: colors.accentSoft }]}>
-                  <MapPin color="#10b981" size={17} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#10b981' }}>ĐIỂM ĐẾN</Text>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }} numberOfLines={1}>
-                    {(selected || routeTarget)!.name}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: colors.textMuted }} numberOfLines={1}>
-                    {(selected || routeTarget)!.address}
-                  </Text>
-                </View>
+                <Search color={colors.textMuted} size={16} />
+                <TextInput
+                  style={[styles.searchInput, { color: colors.text }]}
+                  placeholder="Tìm tên đường, quận, hãng sạc..."
+                  placeholderTextColor={colors.textMuted}
+                  value={query}
+                  onChangeText={setQuery}
+                />
+                {query.length > 0 && (
+                  <Pressable onPress={() => setQuery('')}>
+                    <X color={colors.textMuted} size={16} />
+                  </Pressable>
+                )}
               </View>
-            )}
-          </View>
+              <Pressable
+                onPress={() => void locateMe()}
+                style={[
+                  styles.floatingGps,
+                  { backgroundColor: userLoc ? '#059669' : colors.surface, borderColor: '#059669' },
+                ]}
+              >
+                <LocateFixed color={userLoc ? '#ffffff' : '#10b981'} size={16} />
+                <Text
+                  style={{
+                    color: userLoc ? '#ffffff' : '#10b981',
+                    fontSize: 12,
+                    fontWeight: '700',
+                  }}
+                >
+                  Gần tôi
+                </Text>
+              </Pressable>
+            </View>
+          )}
 
-          {/* Bottom Controls + Selected Station Detail (matching Web responsive screenshot) */}
-          {!navigating && (
-            <ScrollView
-              style={{ flex: 1, backgroundColor: colors.bg }}
-              contentContainerStyle={{ paddingBottom: 80 }}
+          {/* Floating Route / Navigation HUD */}
+          {navigating && navHud ? (
+            <View style={styles.navHud}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.navHudMeta}>
+                  RẼ SAU ~{navHud.metersToTurn}M · CÒN {navHud.remainingKm.toFixed(1)} KM TỚI ĐÍCH
+                </Text>
+                <Text style={styles.navHudInst} numberOfLines={2}>
+                  {navHud.instruction}
+                </Text>
+              </View>
+              <Pressable onPress={() => setVoiceMuted((m) => !m)} style={styles.iconBtnDark}>
+                {voiceMuted ? (
+                  <VolumeX color="#fff" size={17} />
+                ) : (
+                  <Volume2 color="#34d399" size={17} />
+                )}
+              </Pressable>
+              <Pressable onPress={() => setNavigating(false)} style={styles.stopBtn}>
+                <Text style={styles.stopBtnText}>Dừng</Text>
+              </Pressable>
+            </View>
+          ) : route ? (
+            <View
+              style={[
+                styles.routeBanner,
+                { backgroundColor: 'rgba(15,23,42,0.94)', borderColor: '#334155' },
+              ]}
             >
-              {renderFilterBar()}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.routeTitle}>
+                  {route.distanceKm} km · ~{route.durationMinutes} phút
+                </Text>
+                <Text style={styles.routeSub} numberOfLines={1}>
+                  {route.mode === 'SCOOTER' ? 'Xe máy (tránh cao tốc)' : 'Ô tô điện'}
+                  {routeTarget ? ` → ${routeTarget.name}` : ''}
+                </Text>
+              </View>
+              <Pressable onPress={() => setNavigating(true)} style={styles.startBtn}>
+                <Navigation color="#fff" size={13} />
+                <Text style={styles.startBtnText}>Bắt đầu</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setRoute(null);
+                  setNavigating(false);
+                }}
+                style={{ padding: 5 }}
+              >
+                <X color="#94a3b8" size={17} />
+              </Pressable>
+            </View>
+          ) : null}
 
-              {selected ? (
-                <View style={styles.detailWrap}>
-                  <View style={styles.badgeRow}>
-                    <View style={styles.brandBadge}>
-                      <Text style={styles.brandBadgeText}>
-                        {selected.operatorName || 'VinFast · V-Green'}
-                      </Text>
-                    </View>
-                    <View style={[styles.typeBadge, { borderColor: '#059669' }]}>
-                      <Text style={{ color: '#10b981', fontSize: 11, fontWeight: '700' }}>
-                        {selected.facilityType === 'BATTERY_SWAP' ? 'Tủ đổi pin' : 'Trạm sạc'}
-                      </Text>
-                    </View>
-                    <Pressable onPress={() => setSelected(null)} style={{ marginLeft: 'auto', padding: 4 }}>
-                      <X color={colors.textMuted} size={18} />
-                    </Pressable>
-                  </View>
-
-                  <Text style={[styles.detailTitle, { color: colors.text }]}>{selected.name}</Text>
-                  <Text style={[styles.detailAddr, { color: colors.textMuted }]}>{selected.address}</Text>
-
-                  <View
+          {/* Compact Selected Card OR Destination Bar at bottom of Map */}
+          {(route || navigating) && (selected || routeTarget) ? (
+            <View
+              style={[
+                styles.destBar,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={[styles.destIcon, { backgroundColor: colors.accentSoft }]}>
+                <MapPin color="#10b981" size={17} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, fontWeight: '800', color: '#10b981' }}>ĐIỂM ĐẾN</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+                  {(selected || routeTarget)!.name}
+                </Text>
+                <Text style={{ fontSize: 11, color: colors.textMuted }} numberOfLines={1}>
+                  {(selected || routeTarget)!.address}
+                </Text>
+              </View>
+            </View>
+          ) : selected ? (
+            <View
+              style={[
+                styles.floatingCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                <Text style={[styles.listTitle, { color: colors.text }]} numberOfLines={1}>
+                  {selected.name}
+                </Text>
+                <Pressable onPress={() => setSelected(null)}>
+                  <X color={colors.textMuted} size={17} />
+                </Pressable>
+              </View>
+              <Text style={{ color: colors.textMuted, fontSize: 12 }} numberOfLines={2}>
+                {selected.address}
+              </Text>
+              <View style={styles.listFooter}>
+                <Text style={{ color: '#10b981', fontSize: 12, fontWeight: '700' }}>
+                  {new Intl.NumberFormat('vi-VN').format(selected.pricePerKwhVnd || 3858)}đ/kWh
+                  {selected.distanceKm != null ? ` · ${selected.distanceKm.toFixed(1)} km` : ''}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable
+                    onPress={() => setMobileTab('list')}
                     style={[
-                      styles.priceBox,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
+                      styles.detailBtn,
+                      { borderColor: colors.border, backgroundColor: colors.cardAlt },
                     ]}
                   >
-                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700' }}>
-                      Giá sạc: {new Intl.NumberFormat('vi-VN').format(selected.pricePerKwhVnd || 3858)}đ/kWh
-                      {selected.distanceKm != null ? ` · Cách ${selected.distanceKm.toFixed(1)} km` : ''}
+                    <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>
+                      Chi tiết
                     </Text>
-                  </View>
-
+                  </Pressable>
                   <Pressable
                     disabled={routeLoading}
                     onPress={() => void requestRoute(selected)}
-                    style={styles.routeCtaBtn}
+                    style={styles.goBtn}
                   >
-                    <Navigation color="#ffffff" size={16} />
-                    <Text style={{ color: '#ffffff', fontSize: 14, fontWeight: '800' }}>
-                      {routeLoading ? 'Đang tìm đường...' : 'Chỉ đường trên map'}
+                    <Navigation color="#ffffff" size={13} />
+                    <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
+                      {routeLoading ? 'Đang tìm...' : 'Chỉ đường'}
                     </Text>
                   </Pressable>
-
-                  {route && route.steps && route.steps.length > 0 && (
-                    <View
-                      style={[
-                        styles.stepsBox,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
-                      ]}
-                    >
-                      <Text style={{ color: '#10b981', fontSize: 12, fontWeight: '800' }}>
-                        Lộ trình chi tiết ({route.steps.length} bước)
-                      </Text>
-                      {route.steps.slice(0, 12).map((s, idx) => (
-                        <View key={idx} style={styles.stepRow}>
-                          <Text style={{ color: colors.text, fontSize: 12.5, flex: 1 }}>
-                            {idx + 1}. {s.instruction}
-                          </Text>
-                          <Text style={{ color: colors.textMuted, fontSize: 11.5 }}>
-                            {s.distanceKm.toFixed(1)}km
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
                 </View>
-              ) : (
-                <View style={{ padding: 16 }}>
-                  <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>
-                    Chạm vào điểm sạc trên bản đồ hoặc chuyển sang tab Danh sách để chọn trạm.
-                  </Text>
-                </View>
-              )}
-            </ScrollView>
-          )}
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={{ flex: 1 }}>
-          {renderFilterBar()}
+          {/* Full Filters + Station List inside "Danh sách" tab */}
+          <View
+            style={[
+              styles.filterSection,
+              { backgroundColor: colors.bg, borderBottomColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                styles.searchBox,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Search color={colors.textMuted} size={16} />
+              <TextInput
+                style={[styles.searchInput, { color: colors.text }]}
+                placeholder="Tìm tên đường, quận, hãng sạc..."
+                placeholderTextColor={colors.textMuted}
+                value={query}
+                onChangeText={setQuery}
+              />
+              {query.length > 0 && (
+                <Pressable onPress={() => setQuery('')}>
+                  <X color={colors.textMuted} size={16} />
+                </Pressable>
+              )}
+            </View>
+
+            <View style={styles.pillRow}>
+              {(
+                [
+                  { key: 'CAR', label: 'Ô tô điện' },
+                  { key: 'SCOOTER', label: 'Xe máy điện' },
+                  { key: 'SWAP', label: 'Tủ đổi pin' },
+                ] as const
+              ).map((item) => {
+                const active = service === item.key;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => setService(item.key)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? '#059669' : colors.surface,
+                        borderColor: active ? '#059669' : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? '#ffffff' : colors.text,
+                        fontSize: 12,
+                        fontWeight: '700',
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                onPress={() => void locateMe()}
+                style={[
+                  styles.chip,
+                  { backgroundColor: colors.accentSoft, borderColor: '#059669' },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <LocateFixed color="#10b981" size={13} />
+                  <Text style={{ color: '#10b981', fontSize: 12, fontWeight: '700' }}>Gần tôi</Text>
+                </View>
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.radiusBar,
+                { backgroundColor: colors.accentSoft, borderColor: 'rgba(16,185,129,0.25)' },
+              ]}
+            >
+              <Text style={{ color: colors.textMuted, fontSize: 11.5, fontWeight: '600' }}>
+                Bán kính:
+              </Text>
+              {[1, 3, 5, 10].map((r) => (
+                <Pressable
+                  key={r}
+                  onPress={() => setRadiusKm(r)}
+                  style={[styles.radChip, radiusKm === r && { backgroundColor: '#059669' }]}
+                >
+                  <Text
+                    style={{
+                      color: radiusKm === r ? '#ffffff' : colors.text,
+                      fontSize: 11.5,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {r} km
+                  </Text>
+                </Pressable>
+              ))}
+              {loading && <ActivityIndicator size="small" color="#10b981" />}
+            </View>
+          </View>
+
           <FlatList
             data={stations}
             keyExtractor={(item) => String(item.id)}
@@ -660,10 +666,7 @@ export default function StationsScreen() {
                     {item.distanceKm != null ? `Cách ${item.distanceKm.toFixed(1)} km · ` : ''}
                     {new Intl.NumberFormat('vi-VN').format(item.pricePerKwhVnd || 3858)}đ/kWh
                   </Text>
-                  <Pressable
-                    onPress={() => void requestRoute(item)}
-                    style={styles.goBtn}
-                  >
+                  <Pressable onPress={() => void requestRoute(item)} style={styles.goBtn}>
                     <Navigation color="#ffffff" size={13} />
                     <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>Đi</Text>
                   </Pressable>
@@ -712,6 +715,62 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   customPinText: { color: '#ffffff', fontSize: 12, fontWeight: '900' },
+  floatingTop: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  floatingSearch: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    height: 42,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  floatingGps: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 42,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  floatingCard: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    right: 72,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 12,
+    gap: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  detailBtn: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
   routeBanner: {
     position: 'absolute',
     top: 10,
@@ -811,8 +870,6 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   radChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  detailWrap: { padding: 14, gap: 10 },
-  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   brandBadge: {
     backgroundColor: '#0284c7',
     paddingHorizontal: 8,
@@ -820,21 +877,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   brandBadgeText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
-  typeBadge: { borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  detailTitle: { fontSize: 16, fontWeight: '800' },
-  detailAddr: { fontSize: 12.5, lineHeight: 18 },
-  priceBox: { borderWidth: 1, borderRadius: 10, padding: 10 },
-  routeCtaBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#059669',
-    borderRadius: 12,
-    paddingVertical: 12,
-  },
-  stepsBox: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
-  stepRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   listCard: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 6 },
   listTitle: { flex: 1, fontSize: 14.5, fontWeight: '700' },
   listFooter: {
