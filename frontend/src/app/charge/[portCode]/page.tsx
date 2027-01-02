@@ -88,12 +88,13 @@ function ChargePortContent() {
   }, [portCode]);
 
   useEffect(() => {
-    if (!session || session.status !== "ACTIVE") return;
+    if (!session) return;
+    if (session.status !== "ACTIVE" && session.status !== "PENDING_PAYMENT") return;
     const timer = setInterval(async () => {
       try {
         const updated = await api.getSession(session.id);
         setSession(updated);
-        if (updated.status !== "ACTIVE") {
+        if (updated.status !== "ACTIVE" && updated.status !== "PENDING_PAYMENT") {
           loadPort();
           if (updated.driverPhone && updated.driverPhone !== "GUEST") {
             const w = await api.getWallet(updated.driverPhone);
@@ -103,7 +104,7 @@ function ChargePortContent() {
       } catch {
         // Ignore transient poll errors
       }
-    }, 2000);
+    }, 2500);
     return () => clearInterval(timer);
   }, [session, loadPort]);
 
@@ -311,9 +312,27 @@ function ChargePortContent() {
             />
           </div>
 
-          <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
-            Đang ở chế độ MVP Simulator: Bấm nút bên dưới để giả lập Webhook ngân
-            hàng báo đã nhận {formatVnd(session.prepaidVnd)}.
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-left text-xs space-y-1">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Ngân hàng:</span>
+              <span className="font-bold text-slate-900">MB Bank (Quân đội)</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Số tài khoản:</span>
+              <span className="font-bold text-slate-900 tabular-nums">8350132872007</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Chủ tài khoản:</span>
+              <span className="font-bold text-slate-900">BUI XUAN SON</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Nội dung CK:</span>
+              <span className="font-bold text-emerald-700">{qrInit.qrContent}</span>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-800">
+            Hệ thống tự động kiểm tra giao dịch MB Bank mỗi 2,5 giây (hoặc bấm nút giả lập bên dưới để test nhanh).
           </div>
 
           <div className="flex gap-2">

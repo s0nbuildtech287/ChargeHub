@@ -43,10 +43,10 @@ public class ChargingService {
     @Value("${chargehub.vietqr.bank-bin:970422}")
     private String bankBin;
 
-    @Value("${chargehub.vietqr.account-no:0901234567}")
+    @Value("${chargehub.vietqr.account-no:8350132872007}")
     private String accountNo;
 
-    @Value("${chargehub.vietqr.account-name:CHARGEHUB VIETNAM}")
+    @Value("${chargehub.vietqr.account-name:BUI XUAN SON}")
     private String accountName;
 
     public ChargingService(

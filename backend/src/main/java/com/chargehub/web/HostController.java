@@ -7,6 +7,7 @@ import com.chargehub.domain.StationNewsLead;
 import com.chargehub.domain.TransactionRecord;
 import com.chargehub.iot.ChargerController;
 import com.chargehub.repository.ChargingSessionRepository;
+import com.chargehub.repository.PortRepository;
 import com.chargehub.repository.StationNewsLeadRepository;
 import com.chargehub.repository.StationRepository;
 import com.chargehub.repository.TransactionRepository;
@@ -32,6 +33,7 @@ public class HostController {
     ) {}
 
     private final StationRepository stationRepository;
+    private final PortRepository portRepository;
     private final ChargingSessionRepository sessionRepository;
     private final TransactionRepository transactionRepository;
     private final StationNewsLeadRepository leadRepository;
@@ -42,6 +44,7 @@ public class HostController {
 
     public HostController(
             StationRepository stationRepository,
+            PortRepository portRepository,
             ChargingSessionRepository sessionRepository,
             TransactionRepository transactionRepository,
             StationNewsLeadRepository leadRepository,
@@ -51,6 +54,7 @@ public class HostController {
             VehicleSyncService vehicleSyncService
     ) {
         this.stationRepository = stationRepository;
+        this.portRepository = portRepository;
         this.sessionRepository = sessionRepository;
         this.transactionRepository = transactionRepository;
         this.leadRepository = leadRepository;
@@ -62,9 +66,26 @@ public class HostController {
 
     @GetMapping("/overview")
     public Map<String, Object> overview() {
-        List<Station> chargeHubStations = stationRepository.findBySourceTypeIn(
+        List<Station> rawStations = stationRepository.findBySourceTypeIn(
                 List.of(Station.SourceType.CHARGEHUB, Station.SourceType.COMMUNITY)
         );
+        List<Station> chargeHubStations = rawStations.stream()
+                .filter(s -> !isNewsHeadlineStation(s))
+                .toList();
+        for (Station st : chargeHubStations) {
+            if (st.getPorts() == null || st.getPorts().isEmpty()) {
+                Port p1 = new Port();
+                p1.setPortCode("CH-" + st.getId() + "-P1");
+                p1.setLabel("Ổ số 1 (220V - 16A)");
+                p1.setStation(st);
+                Port p2 = new Port();
+                p2.setPortCode("CH-" + st.getId() + "-P2");
+                p2.setLabel("Ổ số 2 (220V - 16A)");
+                p2.setStation(st);
+                portRepository.saveAll(List.of(p1, p2));
+                st.setPorts(List.of(p1, p2));
+            }
+        }
         List<ChargingSession> activeSessions = sessionRepository.findByStatus(ChargingSession.SessionStatus.ACTIVE);
         List<TransactionRecord> recentTxs = transactionRepository.findTop20ByOrderByCreatedAtDesc();
         List<StationNewsLead> pendingLeads = leadRepository.findTop25ByStatusOrderByCreatedAtDesc(StationNewsLead.LeadStatus.PENDING);
@@ -112,6 +133,22 @@ public class HostController {
     @PostMapping("/leads/approve-all")
     public Map<String, Object> approveAllLeads() {
         return Map.of("approved", dailySyncAgentService.approveAllPendingLeads());
+    }
+
+    private boolean isNewsHeadlineStation(Station s) {
+        if ("NEWS_AGENT".equalsIgnoreCase(s.getDataSource())) return true;
+        String n = s.getName() == null ? "" : s.getName().toLowerCase();
+        return n.contains("vov.vn")
+                || n.contains("vnexpress")
+                || n.contains("báo dân trí")
+                || n.contains("báo công thương")
+                || n.contains("genz việt")
+                || n.contains("đề xuất miễn phí")
+                || n.contains("ưu đãi thuế")
+                || n.contains("tỷ phú phạm nhật vượng")
+                || n.contains("podcast")
+                || n.contains("đồng loạt khai trương 10 siêu trạm")
+                || n.contains("thêm hàng chục nghìn tủ đổi pin");
     }
 
     @PostMapping("/leads/dismiss-all")
