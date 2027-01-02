@@ -279,13 +279,26 @@ export function QrStickerModal({ qrPreview, onClose }: QrStickerModalProps) {
           <div className="text-[11px] text-slate-500 break-all">
             {qrPreview.targetUrl}
           </div>
+          <p className="text-[11px] text-slate-500 pt-1">
+            Tem này dùng để in dán tại ổ sạc. Khi <strong>Tài xế</strong> quét mã, họ sẽ chuyển tiền sạc qua VietQR vào hệ thống.
+          </p>
         </div>
-        <button
-          onClick={onClose}
-          className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white"
-        >
-          Đóng
-        </button>
+        <div className="flex gap-2">
+          <a
+            href={qrPreview.targetUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="flex-1 rounded-xl border border-emerald-600 py-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+          >
+            Xem thử trang Tài xế
+          </a>
+          <button
+            onClick={onClose}
+            className="flex-1 rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white"
+          >
+            Đóng
+          </button>
+        </div>
       </div>
     </div>
   );

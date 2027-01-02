@@ -19,6 +19,7 @@ import {
   Building2,
 } from "lucide-react";
 import { HostLoginGate } from "@/components/host/HostLoginGate";
+import { useAuth } from "@/components/AuthProvider";
 import {
   CreateHostStationModal,
   QrStickerModal,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/api";
 
 export default function HostDashboardPage() {
+  const { user, logout } = useAuth();
   const [stations, setStations] = useState<Station[]>([]);
   const [activeSessions, setActiveSessions] = useState<ChargingSession[]>([]);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
@@ -57,6 +59,12 @@ export default function HostDashboardPage() {
   const [visibleCount, setVisibleCount] = useState(12);
 
   const loadOverview = useCallback(async () => {
+    if (user && user.role === "DRIVER") {
+      setHostToken(null);
+      setAuthed(false);
+      setLoading(false);
+      return;
+    }
     const token = getHostToken();
     if (!token) {
       setAuthed(false);
@@ -81,7 +89,7 @@ export default function HostDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   const handleHostLogin = async (code: string) => {
     setLoggingIn(true);
@@ -214,6 +222,43 @@ export default function HostDashboardPage() {
       (st.city || "").toLowerCase().includes(q)
     );
   });
+
+  if (user && user.role === "DRIVER") {
+    return (
+      <main className="min-h-[75vh] flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-4 shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <AlertOctagon className="h-6 w-6" />
+          </div>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-50">
+            Khu vực dành riêng cho Chủ điểm sạc
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Bạn đang đăng nhập tài khoản Tài xế (<strong>{user.displayName}</strong>).
+            Cổng Đối tác chỉ dành cho Chủ đầu tư điểm sạc (<code>HOST</code>) hoặc Quản trị viên.
+          </p>
+          <div className="flex gap-2 pt-1">
+            <Link
+              href="/stations"
+              className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+            >
+              Về bản đồ trạm sạc
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                setHostToken(null);
+                await logout();
+              }}
+              className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-500"
+            >
+              Đăng xuất Tài xế
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!loading && !authed) {
     return (
