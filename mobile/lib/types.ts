@@ -31,16 +31,34 @@ export type RouteResponse = {
   steps?: RouteStep[];
 };
 
+export type VehicleVariant = {
+  id: number;
+  name: string;
+  priceVnd?: number | null;
+  batteryKwh?: number | null;
+  rangeKm?: number | null;
+  motorKw?: number | null;
+  chargeTimeLabel?: string | null;
+  connectorTypes?: string | null;
+};
+
+export type VehicleBrand = {
+  id: number;
+  slug: string;
+  name: string;
+  country?: string | null;
+};
+
 export type Vehicle = {
   id: number;
-  brand: string;
-  modelName: string;
+  slug: string;
+  name: string;
+  brand: VehicleBrand | string;
   vehicleType: string;
-  priceFromMillionVnd?: number | null;
-  rangeKm?: number | null;
-  batteryKwh?: number | null;
-  maxChargeKw?: number | null;
+  segment?: string | null;
+  summary?: string | null;
   imageUrl?: string | null;
+  variants?: VehicleVariant[];
 };
 
 export type AppUser = {

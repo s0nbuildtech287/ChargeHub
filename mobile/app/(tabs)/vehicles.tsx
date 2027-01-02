@@ -11,7 +11,18 @@ import {
   View,
 } from 'react-native';
 import { mobileApi } from '@/lib/api';
+import { WEB_BASE } from '@/lib/config';
 import type { Vehicle } from '@/lib/types';
+
+function resolveImageUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  return `${WEB_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function getBrandName(v: Vehicle): string {
+  return typeof v.brand === 'string' ? v.brand : v.brand?.name || 'VinFast';
+}
 
 export default function VehiclesScreen() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -33,18 +44,34 @@ export default function VehiclesScreen() {
       if (filter !== 'ALL' && v.vehicleType !== filter) return false;
       if (!q) return true;
       return (
-        v.modelName.toLowerCase().includes(q) ||
-        v.brand.toLowerCase().includes(q)
+        v.name.toLowerCase().includes(q) ||
+        getBrandName(v).toLowerCase().includes(q)
       );
     });
   }, [vehicles, filter, query]);
 
   const formatPrice = (v: Vehicle) => {
-    if (!v.priceFromMillionVnd || v.priceFromMillionVnd <= 0) return 'Tham khảo hãng';
-    if (v.priceFromMillionVnd >= 1000) {
-      return `Từ ${(v.priceFromMillionVnd / 1000).toFixed(2)} tỷ`;
+    const prices = (v.variants || [])
+      .map((vr) => vr.priceVnd || 0)
+      .filter((p) => p > 0);
+    if (prices.length === 0) return 'Tham khảo hãng';
+    const minVnd = Math.min(...prices);
+    if (minVnd >= 1_000_000_000) {
+      return `Từ ${(minVnd / 1_000_000_000).toFixed(2)} tỷ`;
     }
-    return `Từ ${v.priceFromMillionVnd} triệu`;
+    return `Từ ${Math.round(minVnd / 1_000_000)} triệu`;
+  };
+
+  const getSpecs = (v: Vehicle) => {
+    const vars = v.variants || [];
+    const ranges = vars.map((x) => x.rangeKm || 0).filter((n) => n > 0);
+    const bats = vars.map((x) => x.batteryKwh || 0).filter((n) => n > 0);
+    const motors = vars.map((x) => x.motorKw || 0).filter((n) => n > 0);
+    return {
+      range: ranges.length ? `${Math.max(...ranges)} km` : '—',
+      battery: bats.length ? `${Math.max(...bats)} kWh` : '—',
+      motor: motors.length ? `${Math.max(...motors)} kW` : '—',
+    };
   };
 
   return (
@@ -88,28 +115,32 @@ export default function VehiclesScreen() {
           data={filtered}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={{ padding: 14, gap: 12 }}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              {item.imageUrl ? (
-                <Image source={{ uri: item.imageUrl }} style={styles.image} resizeMode="cover" />
-              ) : null}
-              <View style={styles.cardBody}>
-                <View style={styles.rowBetween}>
-                  <Text style={styles.brand}>{item.brand}</Text>
-                  <Text style={styles.badge}>
-                    {item.vehicleType === 'CAR' ? 'Ô tô điện' : 'Xe máy điện'}
-                  </Text>
-                </View>
-                <Text style={styles.model}>{item.modelName}</Text>
-                <Text style={styles.price}>{formatPrice(item)}</Text>
-                <View style={styles.specsRow}>
-                  <Text style={styles.spec}>Tầm chạy: {item.rangeKm ?? '—'} km</Text>
-                  <Text style={styles.spec}>Pin: {item.batteryKwh ?? '—'} kWh</Text>
-                  <Text style={styles.spec}>Sạc: {item.maxChargeKw ?? '—'} kW</Text>
+          renderItem={({ item }) => {
+            const specs = getSpecs(item);
+            const imgUri = resolveImageUrl(item.imageUrl);
+            return (
+              <View style={styles.card}>
+                {imgUri ? (
+                  <Image source={{ uri: imgUri }} style={styles.image} resizeMode="cover" />
+                ) : null}
+                <View style={styles.cardBody}>
+                  <View style={styles.rowBetween}>
+                    <Text style={styles.brand}>{getBrandName(item)}</Text>
+                    <Text style={styles.badge}>
+                      {item.vehicleType === 'CAR' ? 'Ô tô điện' : 'Xe máy điện'}
+                    </Text>
+                  </View>
+                  <Text style={styles.model}>{item.name}</Text>
+                  <Text style={styles.price}>{formatPrice(item)}</Text>
+                  <View style={styles.specsRow}>
+                    <Text style={styles.spec}>Tầm chạy: {specs.range}</Text>
+                    <Text style={styles.spec}>Pin: {specs.battery}</Text>
+                    <Text style={styles.spec}>Động cơ: {specs.motor}</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          )}
+            );
+          }}
         />
       )}
     </SafeAreaView>
@@ -118,7 +149,14 @@ export default function VehiclesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8fafc' },
-  header: { backgroundColor: '#fff', padding: 14, paddingTop: 48, gap: 10, borderBottomWidth: 1, borderColor: '#e2e8f0' },
+  header: {
+    backgroundColor: '#fff',
+    padding: 14,
+    paddingTop: 48,
+    gap: 10,
+    borderBottomWidth: 1,
+    borderColor: '#e2e8f0',
+  },
   title: { fontSize: 20, fontWeight: '800', color: '#0f172a' },
   search: {
     backgroundColor: '#f1f5f9',
@@ -145,9 +183,24 @@ const styles = StyleSheet.create({
   cardBody: { padding: 12, gap: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { fontSize: 11, fontWeight: '700', color: '#64748b' },
-  badge: { fontSize: 11, fontWeight: '700', color: '#059669', backgroundColor: '#ecfdf5', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  badge: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#059669',
+    backgroundColor: '#ecfdf5',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
   model: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
   price: { fontSize: 14, fontWeight: '700', color: '#059669' },
-  specsRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderColor: '#f1f5f9' },
+  specsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderColor: '#f1f5f9',
+  },
   spec: { fontSize: 12, color: '#475569', fontWeight: '600' },
 });

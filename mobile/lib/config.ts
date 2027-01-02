@@ -27,3 +27,4 @@ function resolveDefaultApiBase(): string {
 }
 
 export const API_BASE = resolveDefaultApiBase();
+export const WEB_BASE = API_BASE.replace(':8080', ':3005');
